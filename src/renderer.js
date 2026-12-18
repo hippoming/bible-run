@@ -860,7 +860,7 @@
         ctx.translate(j.x, j.y + bob);
 
         if (j.kind === 'manna') {
-          this.drawManna(ctx);
+          this.drawManna(ctx, t);
         } else if (j.kind === 'starFruit') {
           this.drawStarFruit(ctx, '#ffe066', '#f59f00', 1.05, t + j.phase, false);
         } else if (j.kind === 'rainbowFruit') {
@@ -879,10 +879,11 @@
       });
     }
 
-    drawManna(ctx) {
+    drawManna(ctx, t) {
       if (this.isReady('item_praise_note')) {
         const img = this.images.item_praise_note;
-        const beatPhase = ((t - 0.07) * (110 / 60)) % 1;
+        const time = Number(t) || 0;
+        const beatPhase = ((time - 0.07) * (110 / 60)) % 1;
         const beatPulse = 1 + Math.pow(Math.max(0, 1 - Math.abs(beatPhase)), 4) * 0.09;
         const drawH = 50 * beatPulse;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
