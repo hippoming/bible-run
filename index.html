@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#14202b" />
+  <title>바이블런 (Bible Run) - 소년 다윗의 믿음의 경주</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="rotate-hint" aria-live="polite">📱 폰을 가로로 돌리면 더 넓고 편하게 달릴 수 있어요!</div>
+  <div class="app-shell">
+    <main class="game-stage" id="gameStage">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="바이블런 게임 화면"></canvas>
+
+      <!-- 스테이지 전환 배너 -->
+      <div class="stage-banner" id="stageBanner" hidden>
+        <span class="stage-banner-sub" id="stageBannerSub">STAGE 1</span>
+        <strong class="stage-banner-title" id="stageBannerTitle">에덴의 동산</strong>
+      </div>
+
+      <!-- 상단 HUD -->
+      <header class="hud" id="hud" hidden>
+        <div class="hud-left">
+          <div class="hp-panel">
+            <div class="hp-portrait" id="hpHeart">
+              <img src="assets/david_portrait.png" alt="소년 다윗" />
+            </div>
+            <div class="hp-bar-track">
+              <div class="hp-bar-fill" id="hpBarFill">
+                <div class="hp-bar-stripes"></div>
+              </div>
+              <div class="hp-bar-gloss"></div>
+              <span class="hp-bar-text" id="hpBarText">100 / 100</span>
+            </div>
+          </div>
+
+          <div class="hud-chips">
+            <div class="hud-chip chip-stage" id="stageChip">1-1 푸른 초장의 아침</div>
+            <div class="hud-chip chip-rate">
+              <span class="chip-dot dot-star"></span>
+              <span id="rateValue">달성 0%</span>
+            </div>
+            <div class="hud-chip chip-distance">
+              <span class="chip-dot dot-emerald"></span>
+              <span id="distanceValue">0m</span>
+            </div>
+            <div class="hud-chip chip-coin">
+              <span class="chip-dot dot-gold"></span>
+              <span id="coinValue">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="score-box" id="scoreBox">
+            <span class="score-label">★ SCORE</span>
+            <span class="score-value" id="scoreValue">0</span>
+          </div>
+
+          <!-- 스테이지 곡 진행도 바 -->
+          <div class="stage-progress-wrap" id="stageProgressWrap" aria-label="스테이지 진행도">
+            <div class="stage-progress-track">
+              <div class="stage-progress-fill" id="stageProgressFill"></div>
+            </div>
+            <span class="stage-progress-text" id="stageProgressText">0%</span>
+          </div>
+
+          <!-- 믿·음·소·망·사·랑 보너스 타임 글자 슬롯 -->
+          <div class="grace-slots" id="graceSlots" aria-label="은혜 타임 글자 수집">
+            <span class="grace-slot" data-index="0">믿</span>
+            <span class="grace-slot" data-index="1">음</span>
+            <span class="grace-slot" data-index="2">소</span>
+            <span class="grace-slot" data-index="3">망</span>
+            <span class="grace-slot" data-index="4">사</span>
+            <span class="grace-slot" data-index="5">랑</span>
+          </div>
+
+          <div class="combo-badge" id="comboBadge" hidden>COMBO x1</div>
+        </div>
+
+        <div class="hud-right">
+          <div class="hud-buttons">
+            <button class="icon-btn" id="editorHudBtn" type="button" title="관리자 모드 · 채보 편집 (E)" aria-label="관리자 모드">⚙️</button>
+            <button class="icon-btn" id="bgmBtn" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
+            <button class="icon-btn" id="muteBtn" type="button" title="전체 사운드 켜기/끄기" aria-label="전체 사운드 켜기/끄기">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="pauseBtn" type="button" title="일시정지 (P / Esc)" aria-label="일시정지">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+              </svg>
+            </button>
+          </div>
+          <!-- 활성 아이템 버프 바 -->
+          <div class="buff-list" id="buffList"></div>
+        </div>
+      </header>
+
+      <!-- 하단 쿠키런 스타일 터치/클릭 조작 버튼 -->
+      <div class="touch-controls" id="touchControls" hidden>
+        <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
+          <span class="ctrl-gloss" aria-hidden="true"></span>
+          <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
+          <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
+          <span class="ctrl-sub" id="jumpBtnSub">Space / ↑ (2단)</span>
+        </button>
+        <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
+          <span class="ctrl-gloss" aria-hidden="true"></span>
+          <span class="ctrl-icon" aria-hidden="true">▼</span>
+          <span class="ctrl-main">SLIDE</span>
+          <span class="ctrl-sub">↓ / Shift (유지)</span>
+        </button>
+      </div>
+
+      <!-- 타이틀 오버레이 -->
+      <section class="overlay title-overlay" id="startOverlay">
+        <div class="title-hero">
+          <div class="ribbon-tag">BIBLE RUNNER ADVENTURE</div>
+          <h1 class="game-title">
+            <span class="title-main">바이블런</span>
+            <span class="title-sub">BIBLE RUN</span>
+          </h1>
+        </div>
+
+        <div class="card title-card">
+          <div class="card-trim" aria-hidden="true"></div>
+
+          <div class="character-profile">
+            <div class="character-avatar">
+              <img id="titleAvatarImg" src="assets/david_portrait.png" alt="다윗 만나 초상화" />
+            </div>
+            <div class="character-info">
+              <strong id="titleMannaName">다윗 만나 <small id="titleSkinName" style="font-weight:700;opacity:0.75;">(목동 다윗)</small></strong>
+              <span id="titleSelectedStageDesc">EP.1 다윗 · 1-1 푸른 초장의 아침</span>
+            </div>
+            <div class="title-stats-pills">
+              <div class="best-pill pill-talents">
+                <small>달란트</small>
+                <strong id="titleTalents">0</strong>
+              </div>
+              <div class="best-pill">
+                <small>★ 별</small>
+                <strong id="titleStars">0/12</strong>
+              </div>
+              <div class="best-pill">
+                <small>BEST</small>
+                <strong id="startBestScore">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="item-preview-row">
+            <span class="preview-pill pill-wings">🦅 독수리 날개 · 광속질주</span>
+            <span class="preview-pill pill-shield">🛡️ 믿음의 방패 · 거대돌파</span>
+            <span class="preview-pill pill-magnet">✨ 목자의 빛 · 자석</span>
+          </div>
+
+          <div class="controls-guide">
+            <div class="guide-chip"><kbd>Space</kbd> / <kbd>↑</kbd> 점프·2단 점프</div>
+            <div class="guide-chip"><kbd>↓</kbd> / <kbd>Shift</kbd> 슬라이드</div>
+            <div class="guide-chip">★ 70% ★★ / 90% ★★★ 달성!</div>
+          </div>
+
+          <div class="title-actions-row">
+            <button class="primary-btn" id="startBtn" type="button" style="flex:1.4;">
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label" id="startBtnLabel">1-1 믿음의 경주 시작!</span>
+            </button>
+            <button class="secondary-btn" id="openStagesBtn" type="button">🗺️ 스테이지</button>
+            <button class="secondary-btn" id="openClosetBtn" type="button">👗 만나 옷장</button>
+            <button class="secondary-btn" id="openEditorTitleBtn" type="button" title="찬양 채보 편집 (E)">⚙️ 관리자</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 일시정지 오버레이 -->
+      <section class="overlay" id="pauseOverlay" hidden>
+        <div class="card modal-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <h2>잠시 쉬어가는 중</h2>
+          <p class="modal-desc">숨을 고르고 다시 다윗과 함께 달려볼까요?</p>
+          <div class="modal-actions">
+            <button class="primary-btn" id="resumeBtn" type="button">
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label">계속 달리기</span>
+            </button>
+            <button class="secondary-btn" id="restartFromPauseBtn" type="button">처음부터 다시</button>
+            <button class="secondary-btn" id="stagesFromPauseBtn" type="button">🗺️ 스테이지</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 게임 결과 (스테이지 클리어 / 게임 오버) + 오늘의 말씀 카드 -->
+      <section class="overlay" id="gameOverOverlay" hidden>
+        <div class="card modal-card result-card">
+          <div class="card-trim" aria-hidden="true"></div>
+
+          <div class="result-top">
+            <img class="tired-sprite" id="resultSprite" src="assets/david_tired.png" alt="다윗 만나" />
+            <div class="result-headline">
+              <div class="result-stage-tag" id="resultStageTag">1-1 푸른 초장의 아침</div>
+              <div class="new-record" id="newRecordBadge" hidden>★ NEW BEST RECORD ★</div>
+              <h2 id="gameOverTitle">경주를 마쳤어요!</h2>
+              <div class="result-stars" id="resultStars" hidden>
+                <span class="star-icon" data-star="1">★</span>
+                <span class="star-icon" data-star="2">★</span>
+                <span class="star-icon" data-star="3">★</span>
+              </div>
+              <div class="final-score-inline">
+                <span>최종 점수</span>
+                <strong id="finalScore">0</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="unlock-banner" id="resultUnlockBanner" hidden></div>
+
+          <div class="result-grid">
+            <div class="result-stat">
+              <span>음표 달성률</span>
+              <strong id="finalRate">0%</strong>
+            </div>
+            <div class="result-stat">
+              <span>모은 음표·열매</span>
+              <strong id="finalJellies">0개</strong>
+            </div>
+            <div class="result-stat">
+              <span>획득 달란트</span>
+              <strong id="finalCoins">0개</strong>
+            </div>
+            <div class="result-stat stat-best">
+              <span>최고 기록</span>
+              <strong id="finalBest">0</strong>
+            </div>
+          </div>
+
+          <!-- 오늘의 말씀 카드 -->
+          <div class="verse-card">
+            <div class="verse-badge">오늘의 말씀 카드</div>
+            <p class="verse-text" id="verseText">"여호와는 나의 목자시니 내게 부족함이 없으리로다"</p>
+            <cite class="verse-ref" id="verseRef">시편 23:1</cite>
+          </div>
+
+          <div class="modal-actions result-actions">
+            <button class="primary-btn" id="nextStageBtn" type="button" hidden>
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label" id="nextStageBtnLabel">다음 스테이지 ▶</span>
+            </button>
+            <button class="primary-btn" id="retryBtn" type="button">
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label">다시 달리기</span>
+            </button>
+            <button class="secondary-btn" id="resultStagesBtn" type="button">🗺️ 스테이지</button>
+            <button class="secondary-btn" id="homeBtn" type="button">타이틀로</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 에피소드 → 장 → 스테이지 선택 오버레이 -->
+      <section class="overlay modal-overlay" id="stageSelectOverlay" hidden>
+        <div class="card modal-card stage-select-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="modal-header-row">
+            <div>
+              <h2>🗺️ 에피소드 · 스테이지 선택</h2>
+              <p class="modal-sub">성경 인물의 여정을 찬양과 함께 완주하고 ★★★을 모아보세요!</p>
+            </div>
+            <div class="modal-header-right">
+              <span class="wallet-chip" id="stageSelectStarsChip">★ 0 / 12</span>
+              <button class="secondary-btn btn-sm" id="closeStageSelectBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="ep-tabs" id="episodeTabs"></div>
+          <div class="ch-tabs" id="chapterTabs"></div>
+          <div class="chapter-meta-bar" id="chapterMetaBar"></div>
+          <div class="stage-grid" id="stageGrid"></div>
+        </div>
+      </section>
+
+      <!-- 만나 옷장 / 달란트 상점 오버레이 -->
+      <section class="overlay modal-overlay" id="closetOverlay" hidden>
+        <div class="card modal-card closet-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="modal-header-row">
+            <div>
+              <h2>👗 만나 옷장 · 달란트 상점</h2>
+              <p class="modal-sub">스테이지를 클리어하거나 달란트로 새로운 만나 스킨을 해금하세요!</p>
+            </div>
+            <div class="modal-header-right">
+              <span class="wallet-chip wallet-gold" id="closetWalletChip">🪙 0 달란트</span>
+              <button class="secondary-btn btn-sm" id="closeClosetBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="ep-tabs" id="mannaTabs"></div>
+          <div class="skin-grid" id="skinGrid"></div>
+        </div>
+      </section>
+      <!-- 관리자 모드 (찬양 리듬 채보 에디터) -->
+      <section class="overlay editor-overlay" id="editorOverlay" hidden>
+        <div class="editor-panel">
+          <div class="editor-header">
+            <div class="editor-title">
+              <strong>⚙️ 바이블런 관리자 모드 · 채보 에디터</strong>
+              <span>선한 목자 되신 우리 주 (피아워십)</span>
+            </div>
+            <div class="editor-header-actions">
+              <button class="ed-btn ed-btn-primary" id="edTestBtn" type="button">▶️ 여기서 테스트</button>
+              <button class="ed-btn ed-btn-success" id="edSaveBtn" type="button">💾 저장</button>
+              <button class="ed-btn" id="edExportBtn" type="button">📥 JSON</button>
+              <button class="ed-btn" id="edImportBtn" type="button">📤 불러오기</button>
+              <input type="file" id="edImportFile" accept=".json,application/json" hidden />
+              <button class="ed-btn ed-btn-warn" id="edResetBtn" type="button">🔄 초기화</button>
+              <button class="ed-btn ed-btn-close" id="edCloseBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="editor-toolbar">
+            <div class="ed-group">
+              <button class="ed-btn" id="edBackBtn" type="button">⏪ -5초</button>
+              <button class="ed-btn ed-btn-primary" id="edPlayBtn" type="button">▶ 재생</button>
+              <button class="ed-btn" id="edFwdBtn" type="button">+5초 ⏩</button>
+              <span class="ed-time" id="edTimeDisplay">0.00s · 1마디 1.0박</span>
+            </div>
+            <div class="ed-group">
+              <label class="ed-field">BPM <input type="number" id="edBpmInput" value="110" min="40" max="240" step="1" /></label>
+              <label class="ed-field">오프셋(초) <input type="number" id="edOffsetInput" value="0.07" min="-5" max="10" step="0.01" /></label>
+              <label class="ed-check"><input type="checkbox" id="edSnapCheck" checked /> 1/2박 스냅</label>
+              <button class="ed-btn" id="edRecordBtn" type="button">🎙️ 탭 녹화</button>
+              <button class="ed-btn ed-btn-warn" id="edDeleteBtn" type="button">🗑 선택 삭제</button>
+            </div>
+          </div>
+
+          <div class="editor-palette" id="edPalette"></div>
+
+          <div class="editor-timeline-wrap">
+            <canvas id="editorTimelineCanvas" width="1140" height="236"></canvas>
+            <input type="range" id="edScrollRange" class="ed-scroll" min="0" max="235" step="0.1" value="0" />
+          </div>
+
+          <div class="editor-footer">
+            <span id="edStatusMsg">타임라인을 클릭해 이벤트를 추가하거나 우클릭으로 삭제하세요.</span>
+            <span class="ed-hint">Space: 재생/정지 · 1~7: 도구/녹화 · Del: 삭제 · 상단 눈금 클릭: 이동</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="src/audio.js"></script>
+  <script src="src/progression.js"></script>
+  <script src="src/rhythmChart.js"></script>
+  <script src="src/patterns.js"></script>
+  <script src="src/renderer.js"></script>
+  <script src="src/editor.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>
