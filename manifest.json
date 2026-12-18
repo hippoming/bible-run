@@ -1,0 +1,18 @@
+{
+  "name": "바이블런 (Bible Run)",
+  "short_name": "바이블런",
+  "description": "찬양에 맞춰 달리는 소년 다윗의 믿음의 경주",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#14202b",
+  "theme_color": "#14202b",
+  "icons": [
+    {
+      "src": "assets/david_portrait.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -5,11 +5,12 @@
   const SESSION_KEY = 'bible_run_active_user_v1';
   const LEADERBOARD_KEY = 'bible_run_leaderboard_v1';
 
-  // 나중에 Supabase 프로젝트 연결 시 여기에 URL과 Anon Key만 넣으면 실시간 서버 동기화 ON
+  // Firebase Firestore 설정 (src/cloudConfig.js에서 projectId와 apiKey를 채우면 실시간 동기화 ON)
   const CLOUD_CONFIG = Object.assign(
     {
-      supabaseUrl: '',
-      supabaseAnonKey: ''
+      provider: 'firebase',
+      projectId: '',
+      apiKey: ''
     },
     global.BIBLE_RUN_CLOUD || {}
   );
@@ -75,7 +76,7 @@
     }
 
     isCloudEnabled() {
-      return Boolean(this.cloud && this.cloud.supabaseUrl && this.cloud.supabaseAnonKey);
+      return Boolean(this.cloud && this.cloud.projectId && this.cloud.apiKey);
     }
 
     _loadJson(key, fallback) {
@@ -369,60 +370,103 @@
       }
     }
 
-    // --- Supabase REST 어댑터 (키 설정 시 자동 활성화) ---
-    _supabaseHeaders() {
-      return {
-        apikey: this.cloud.supabaseAnonKey,
-        Authorization: `Bearer ${this.cloud.supabaseAnonKey}`,
-        'Content-Type': 'application/json'
-      };
+    // --- Firebase Firestore REST 어댑터 (복합 인덱스 불필요 · SDK 없이 동작) ---
+    _firestoreDocUrl(collection, docId) {
+      const pid = encodeURIComponent(this.cloud.projectId);
+      const key = encodeURIComponent(this.cloud.apiKey);
+      const col = encodeURIComponent(collection);
+      const id = encodeURIComponent(docId);
+      return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents/${col}/${id}?key=${key}`;
+    }
+
+    _firestoreRunQueryUrl() {
+      const pid = encodeURIComponent(this.cloud.projectId);
+      const key = encodeURIComponent(this.cloud.apiKey);
+      return `https://firestore.googleapis.com/v1/projects/${pid}/databases/(default)/documents:runQuery?key=${key}`;
+    }
+
+    _fsStr(v) {
+      return { stringValue: String(v == null ? '' : v) };
+    }
+
+    _fsInt(v) {
+      return { integerValue: String(Math.floor(Number(v) || 0)) };
+    }
+
+    _readFsField(fields, name, fallback) {
+      if (!fields || !fields[name]) return fallback;
+      const f = fields[name];
+      if ('stringValue' in f) return f.stringValue;
+      if ('integerValue' in f) return Number(f.integerValue) || 0;
+      if ('doubleValue' in f) return Number(f.doubleValue) || 0;
+      if ('booleanValue' in f) return Boolean(f.booleanValue);
+      return fallback;
+    }
+
+    _safeDocId(raw) {
+      return encodeURIComponent(String(raw || '').trim().toLowerCase()).replace(/%/g, '_');
     }
 
     async _cloudLoginOrRegister(key, name, pinHash, initialProgressData) {
-      const base = this.cloud.supabaseUrl.replace(/\/+$/, '');
-      const res = await fetch(
-        `${base}/rest/v1/bible_run_accounts?user_key=eq.${encodeURIComponent(key)}&select=*`,
-        { headers: this._supabaseHeaders() }
-      );
-      if (!res.ok) return { ok: false, error: '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.' };
-      const rows = await res.json();
-      if (Array.isArray(rows) && rows.length > 0) {
-        const row = rows[0];
-        if (row.pin_hash !== pinHash) {
+      const docId = this._safeDocId(key);
+      const url = this._firestoreDocUrl('bible_run_accounts', docId);
+      const res = await fetch(url);
+
+      if (res.ok) {
+        const doc = await res.json();
+        const f = doc.fields || {};
+        const savedHash = this._readFsField(f, 'pinHash', '');
+        if (savedHash !== pinHash) {
           return {
             ok: false,
             error: 'PIN 번호가 일치하지 않아요. (동명이인이라면 이름 뒤에 숫자를 붙여보세요!)'
           };
         }
+        let parsedProgress = null;
+        try {
+          const pj = this._readFsField(f, 'progressJson', '');
+          if (pj) parsedProgress = JSON.parse(pj);
+        } catch (_) {
+          parsedProgress = null;
+        }
         return {
           ok: true,
           isNew: false,
           account: {
-            key: row.user_key,
-            name: row.name,
-            pinHash: row.pin_hash,
-            progress: row.progress || null,
-            bestScore: Number(row.best_score) || 0,
+            key,
+            name: this._readFsField(f, 'name', name),
+            pinHash: savedHash,
+            progress: parsedProgress,
+            bestScore: this._readFsField(f, 'bestScore', 0),
             updatedAt: Date.now()
           }
         };
       }
 
+      if (res.status !== 404) {
+        return { ok: false, error: 'Firebase 서버에 연결하지 못했어요. Firestore 규칙/설정을 확인해 주세요.' };
+      }
+
+      // 신규 계정 생성
       const now = Date.now();
-      const newRow = {
-        user_key: key,
-        name,
-        pin_hash: pinHash,
-        progress: initialProgressData || null,
-        best_score: 0,
-        updated_at: new Date(now).toISOString()
+      const body = {
+        fields: {
+          userKey: this._fsStr(key),
+          name: this._fsStr(name),
+          pinHash: this._fsStr(pinHash),
+          progressJson: this._fsStr(initialProgressData ? JSON.stringify(initialProgressData) : ''),
+          bestScore: this._fsInt(0),
+          updatedAt: this._fsInt(now)
+        }
       };
-      const createRes = await fetch(`${base}/rest/v1/bible_run_accounts`, {
-        method: 'POST',
-        headers: Object.assign({ Prefer: 'return=representation' }, this._supabaseHeaders()),
-        body: JSON.stringify(newRow)
+      const createRes = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
       });
-      if (!createRes.ok) return { ok: false, error: '계정 생성 중 오류가 발생했어요.' };
+      if (!createRes.ok) {
+        return { ok: false, error: '계정 생성 중 오류가 발생했어요. Firestore 쓰기 권한을 확인해 주세요.' };
+      }
       return {
         ok: true,
         isNew: true,
@@ -439,65 +483,96 @@
     }
 
     async _cloudPushAccount(acc) {
-      const base = this.cloud.supabaseUrl.replace(/\/+$/, '');
-      await fetch(`${base}/rest/v1/bible_run_accounts?user_key=eq.${encodeURIComponent(acc.key)}`, {
+      const docId = this._safeDocId(acc.key);
+      const url = this._firestoreDocUrl('bible_run_accounts', docId);
+      const body = {
+        fields: {
+          userKey: this._fsStr(acc.key),
+          name: this._fsStr(acc.name),
+          pinHash: this._fsStr(acc.pinHash),
+          progressJson: this._fsStr(acc.progress ? JSON.stringify(acc.progress) : ''),
+          bestScore: this._fsInt(acc.bestScore || 0),
+          updatedAt: this._fsInt(Date.now())
+        }
+      };
+      await fetch(url, {
         method: 'PATCH',
-        headers: this._supabaseHeaders(),
-        body: JSON.stringify({
-          progress: acc.progress,
-          best_score: acc.bestScore || 0,
-          updated_at: new Date().toISOString()
-        })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    }
+
+    async _cloudUpsertScoreDoc(collection, docId, payload) {
+      const url = this._firestoreDocUrl(collection, docId);
+      // 기존 최고점보다 높을 때만 덮어쓰기
+      try {
+        const cur = await fetch(url);
+        if (cur.ok) {
+          const doc = await cur.json();
+          const prevScore = this._readFsField(doc.fields, 'score', 0);
+          if (prevScore >= payload.score) return;
+        }
+      } catch (_) {
+        // ignore read error and attempt write
+      }
+      const body = {
+        fields: {
+          userKey: this._fsStr(payload.userKey),
+          name: this._fsStr(payload.name),
+          stageId: this._fsStr(payload.stageId),
+          score: this._fsInt(payload.score),
+          stars: this._fsInt(payload.stars),
+          rate: this._fsInt(payload.rate),
+          updatedAt: this._fsInt(Date.now())
+        }
+      };
+      await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
       });
     }
 
     async _cloudSubmitScore({ userKey, name, weekKey, stageId, score, stars, rate }) {
-      const base = this.cloud.supabaseUrl.replace(/\/+$/, '');
-      await fetch(`${base}/rest/v1/bible_run_scores`, {
-        method: 'POST',
-        headers: this._supabaseHeaders(),
-        body: JSON.stringify({
-          user_key: userKey,
-          name,
-          week_key: weekKey,
-          stage_id: stageId,
-          score,
-          stars,
-          rate
-        })
-      });
+      const docId = this._safeDocId(userKey);
+      const payload = { userKey, name, stageId, score, stars, rate };
+      await Promise.all([
+        this._cloudUpsertScoreDoc(`bible_run_weekly_${weekKey}`, docId, payload),
+        stageId ? this._cloudUpsertScoreDoc(`bible_run_stage_${stageId}`, docId, payload) : Promise.resolve()
+      ]);
     }
 
     async _cloudFetchLeaderboard(mode) {
-      const base = this.cloud.supabaseUrl.replace(/\/+$/, '');
       const weekKey = getWeekKey();
-      const filter =
-        !mode || mode === 'weekly'
-          ? `week_key=eq.${encodeURIComponent(weekKey)}`
-          : `stage_id=eq.${encodeURIComponent(mode)}`;
-      const res = await fetch(
-        `${base}/rest/v1/bible_run_scores?${filter}&order=score.desc&limit=100`,
-        { headers: this._supabaseHeaders() }
-      );
+      const collectionId = !mode || mode === 'weekly' ? `bible_run_weekly_${weekKey}` : `bible_run_stage_${mode}`;
+      const res = await fetch(this._firestoreRunQueryUrl(), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId }],
+            orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }],
+            limit: 30
+          }
+        })
+      });
       if (!res.ok) return null;
       const rows = await res.json();
-      const bestByUser = new Map();
-      for (const r of rows) {
-        if (!bestByUser.has(r.user_key) || r.score > bestByUser.get(r.user_key).score) {
-          bestByUser.set(r.user_key, {
-            key: r.user_key,
-            name: r.name,
-            score: Number(r.score) || 0,
-            stageId: r.stage_id,
-            stars: Number(r.stars) || 0,
-            rate: Number(r.rate) || 0
-          });
-        }
+      if (!Array.isArray(rows)) return [];
+      const list = [];
+      for (const item of rows) {
+        if (!item || !item.document || !item.document.fields) continue;
+        const f = item.document.fields;
+        list.push({
+          key: this._readFsField(f, 'userKey', ''),
+          name: this._readFsField(f, 'name', '주자'),
+          score: this._readFsField(f, 'score', 0),
+          stageId: this._readFsField(f, 'stageId', ''),
+          stars: this._readFsField(f, 'stars', 0),
+          rate: this._readFsField(f, 'rate', 0)
+        });
       }
-      return Array.from(bestByUser.values())
-        .sort((a, b) => b.score - a.score)
-        .slice(0, 30)
-        .map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
+      return list.map((row, idx) => Object.assign({}, row, { rank: idx + 1 }));
     }
   }
 
