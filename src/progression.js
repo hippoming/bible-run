@@ -30,7 +30,7 @@
               id: '1-1',
               code: '1-1',
               title: '푸른 초장의 아침',
-              subtitle: '인트로 ~ 1후렴 · 기본 점프와 찬양 음표',
+              subtitle: '인트로 ~ 1후렴 · 기본 점프와 음표',
               startSec: 0.07,
               endSec: 57.0,
               speedScale: 0.94,
@@ -351,8 +351,8 @@
     },
     {
       id: 'm_notes_300',
-      title: '찬양 음표 수집가',
-      desc: '누적 찬양 음표·열매 300개 모으기',
+      title: '음표 수집가',
+      desc: '누적 음표·열매 300개 모으기',
       rewardTalents: 40,
       check: (store) => (store.data.totalNotesCollected || 0) >= 300,
       progressText: (store) => `${Math.min(300, store.data.totalNotesCollected || 0)} / 300`

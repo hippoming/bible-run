@@ -1386,7 +1386,7 @@
         this.spawnRhythmEvent(ev, spawnX);
       }
 
-      // 2. 쿠키런 스타일 기본 찬양 음표 젤리 라인 (0.5박마다 촘촘히 깔아 가만히 달려도 먹는 손맛 유지)
+      // 2. 쿠키런 스타일 기본 음표 젤리 라인 (0.5박마다 촘촘히 깔아 가만히 달려도 먹는 손맛 유지)
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
         r.nextBeatJelly += halfBeat;
@@ -1801,7 +1801,7 @@
         return;
       }
 
-      // 일반 수집품: 찬양 음표 / 황금 열매 / 무지개 열매 / 달란트
+      // 일반 수집품: 음표 / 황금 열매 / 무지개 열매 / 달란트
       s.jelliesCollected += 1;
       s.collectedStageNotes += 1;
       if (!item.counted) {
