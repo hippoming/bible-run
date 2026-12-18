@@ -120,7 +120,7 @@
       const h = targetH || this.height;
       const ratio = img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 16 / 9;
       const tileW = Math.max(this.width, Math.round(h * ratio));
-      const shift = ((scrollPx % tileW) + tileW) % tileW;
+      const shift = Math.round(((scrollPx % tileW) + tileW) % tileW);
       for (let x = -shift; x < this.width; x += tileW) {
         ctx.drawImage(img, x, yOffset, tileW, h);
       }
@@ -131,8 +131,8 @@
       ctx.save();
 
       if (state.shakeTime > 0) {
-        const mag = state.shakeMagnitude * (state.shakeTime / 0.28);
-        ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        const mag = Math.min(4.5, (state.shakeMagnitude || 6) * 0.4 * (state.shakeTime / 0.28));
+        ctx.translate(Math.round((Math.random() - 0.5) * mag * 2), Math.round((Math.random() - 0.5) * mag * 2));
       }
 
       if (state.graceTime > 0) {

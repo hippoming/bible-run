@@ -1922,7 +1922,11 @@
       }
 
       this.updateEffects(dt);
-      this.updateHud();
+      this._hudAccum = (this._hudAccum || 0) + dt;
+      if (this._hudAccum >= 0.09) {
+        this._hudAccum = 0;
+        this.updateHud();
+      }
     }
 
     updatePetAndCosmetics(dt) {
@@ -2887,14 +2891,18 @@
       if (s.shieldTime > 0) buffs.push({ label: '🛡️ 방패', pct: (s.shieldTime / CONFIG.shieldDuration) * 100, color: '#5ce0a8' });
       if (s.magnetTime > 0) buffs.push({ label: '✨ 자석', pct: (s.magnetTime / CONFIG.magnetDuration) * 100, color: '#74c0fc' });
 
-      this.ui.buffList.innerHTML = buffs
+      const nextBuffHtml = buffs
         .map(
           (b) =>
-            `<div class="buff-pill"><span>${b.label}</span><div class="buff-bar"><div class="buff-bar-fill" style="width:${b.pct.toFixed(
-              1
+            `<div class="buff-pill"><span>${b.label}</span><div class="buff-bar"><div class="buff-bar-fill" style="width:${Math.round(
+              b.pct
             )}%;background:${b.color}"></div></div></div>`
         )
         .join('');
+      if (this._lastBuffHtml !== nextBuffHtml) {
+        this._lastBuffHtml = nextBuffHtml;
+        this.ui.buffList.innerHTML = nextBuffHtml;
+      }
     }
   }
 

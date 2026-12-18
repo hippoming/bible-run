@@ -60,11 +60,15 @@ textarea {
 
 html,
 body {
+  position: fixed;
+  inset: 0;
   margin: 0;
   padding: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  touch-action: none;
   background:
     radial-gradient(circle at 20% 15%, rgba(255, 224, 130, 0.22), transparent 45%),
     radial-gradient(circle at 80% 85%, rgba(62, 198, 170, 0.2), transparent 45%),
@@ -561,8 +565,7 @@ body {
   align-items: center;
   justify-content: center;
   padding: 14px;
-  background: rgba(24, 18, 12, 0.44);
-  backdrop-filter: blur(3px);
+  background: rgba(24, 18, 12, 0.56);
   z-index: 20;
 }
 

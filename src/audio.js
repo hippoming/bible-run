@@ -49,8 +49,10 @@
       this.lastJellyTime = 0;
       this.jellyPitchStep = 0;
 
-      // Kenney MP3 효과음 멀티보이스 풀 프리로드 (file:// 환경에서도 CORS 없이 100% 동작!)
+      // Kenney MP3 효과음 멀티보이스 풀 + Web Audio 메모리 버퍼 (모바일 사파리 무지연 재생!)
       this.sfxPools = {};
+      this.sfxBuffers = {};
+      this.sfxBuffersLoading = false;
       this.initSfxPools();
 
       // 실제 찬양 MP3 BGM 트랙 (챕터별 동적 전환 지원)
@@ -107,9 +109,44 @@
       });
     }
 
+    loadSfxBuffers() {
+      if (this.sfxBuffersLoading || !this.ctx) return;
+      if (typeof location !== 'undefined' && location.protocol === 'file:') return;
+      this.sfxBuffersLoading = true;
+      Object.entries(SFX_MANIFEST).forEach(([key, cfg]) => {
+        fetch(cfg.src)
+          .then((res) => (res.ok ? res.arrayBuffer() : null))
+          .then((buf) => (buf && this.ctx ? this.ctx.decodeAudioData(buf) : null))
+          .then((decoded) => {
+            if (decoded) this.sfxBuffers[key] = decoded;
+          })
+          .catch(() => {});
+      });
+    }
+
     playClip(key, options) {
       if (this.muted) return false;
       const entry = this.sfxPools[key];
+      const vol = Math.max(0, Math.min(1, (options && options.vol) != null ? options.vol : (entry ? entry.vol : 0.5)));
+      const rate = (options && options.rate) || 1.0;
+
+      // Web Audio 메모리 버퍼가 준비되어 있으면 메인 스레드 랙 없이 즉시 재생!
+      if (this.ctx && this.sfxBuffers[key]) {
+        try {
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.sfxBuffers[key];
+          src.playbackRate.value = rate;
+          const gain = this.ctx.createGain();
+          gain.gain.value = vol;
+          src.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(0);
+          return true;
+        } catch (_) {
+          // fallback below
+        }
+      }
+
       if (!entry || entry.voices.length === 0) return false;
 
       const audio = entry.voices[entry.cursor % entry.voices.length];
@@ -118,11 +155,10 @@
       try {
         audio.pause();
         audio.currentTime = 0;
-        const rate = (options && options.rate) || 1.0;
         audio.playbackRate = rate;
         if ('preservesPitch' in audio) audio.preservesPitch = false;
         if ('webkitPreservesPitch' in audio) audio.webkitPreservesPitch = false;
-        audio.volume = Math.max(0, Math.min(1, (options && options.vol) != null ? options.vol : entry.vol));
+        audio.volume = vol;
         const p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
         return true;
@@ -141,6 +177,7 @@
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
+      this.loadSfxBuffers();
       return this.ctx;
     }
 
