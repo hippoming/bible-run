@@ -643,13 +643,29 @@
         this.state.petShieldHits = this.state.petStats.shieldHits || 0;
         this.state.petHarpTimer = this.state.petStats.waveIntervalSec ? this.state.petStats.waveIntervalSec * 0.5 : 0;
       }
+      const chapterId = entry && entry.chapter ? entry.chapter.id : 'ch1_pasture';
+      if (this.chartStore && typeof this.chartStore.setActiveChapter === 'function') {
+        this.chartStore.setActiveChapter(chapterId);
+      }
+      if (entry && entry.chapter) {
+        if (typeof this.audio.setBgmTrack === 'function') {
+          this.audio.setBgmTrack(entry.chapter.bgmSrc || '');
+        }
+        if (typeof this.renderer.setChapterBgAssets === 'function') {
+          this.renderer.setChapterBgAssets(entry.chapter.id, entry.chapter.bgAssets);
+        }
+      }
+
+      const activeChart = this.chartStore ? this.chartStore.chart : null;
+      const chartDuration = activeChart && activeChart.duration ? activeChart.duration : 241.5;
+
       this.state.stageMeta = entry
         ? {
             episode: entry.episode,
             chapter: entry.chapter,
             stage: entry.stage,
             startSec,
-            endSec: isEditorTest ? 242.5 : stageEnd,
+            endSec: isEditorTest ? chartDuration : stageEnd,
             isEditorTest
           }
         : null;
@@ -657,7 +673,7 @@
         this.state.stageIndex = entry.chapter.bgThemeIndex || 0;
       }
 
-      const chart = this.chartStore ? this.chartStore.chart : null;
+      const chart = activeChart;
       const rhythmEnabled = !!(chart && Array.isArray(chart.events));
       const beatSec = rhythmEnabled ? 60 / chart.bpm : 0.545;
       let nextEventIdx = 0;
@@ -727,6 +743,15 @@
       if (!this.editor) return;
       if (this.state.mode === 'playing') {
         this.togglePause(true);
+      }
+      const entry = this.progress ? this.progress.getSelectedStageEntry() : null;
+      if (entry && entry.chapter) {
+        if (this.chartStore && typeof this.chartStore.setActiveChapter === 'function') {
+          this.chartStore.setActiveChapter(entry.chapter.id);
+        }
+        if (typeof this.audio.setBgmTrack === 'function') {
+          this.audio.setBgmTrack(entry.chapter.bgmSrc || '');
+        }
       }
       this.audio.pauseBgmTrack();
       this.editor.open(this.state.rhythm ? this.state.rhythm.songTime : 0);
@@ -880,7 +905,12 @@
         { id: '1-2', label: '1-2' },
         { id: '1-3', label: '1-3' },
         { id: '1-4', label: '1-4' },
-        { id: '1-FULL', label: '1-FULL' }
+        { id: '1-FULL', label: '1-FULL' },
+        { id: '2-1', label: '2-1' },
+        { id: '2-2', label: '2-2' },
+        { id: '2-3', label: '2-3' },
+        { id: '2-4', label: '2-4' },
+        { id: '2-FULL', label: '2-FULL' }
       ];
       if (this.ui.rankingSyncBadge) {
         this.ui.rankingSyncBadge.textContent = this.account.isCloudEnabled() ? '☁️ 실시간 랭킹' : '📱 로컬 랭킹';

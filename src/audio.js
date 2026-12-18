@@ -53,16 +53,45 @@
       this.sfxPools = {};
       this.initSfxPools();
 
-      // 실제 찬양 MP3 BGM 트랙
-      this.bgmTrackSrc = 'assets/audio/bgm_stage1.mp3';
-      this.bgmAudio = new Audio(this.bgmTrackSrc);
-      this.bgmAudio.preload = 'auto';
-      this.bgmAudio.loop = true;
-      this.bgmAudio.volume = 0.62;
-      this.useTrackBgm = true;
-      this.bgmAudio.addEventListener('error', () => {
+      // 실제 찬양 MP3 BGM 트랙 (챕터별 동적 전환 지원)
+      this.bgmTrackSrc = '';
+      this.bgmAudio = null;
+      this.useTrackBgm = false;
+      this.setBgmTrack('assets/audio/bgm_stage1.mp3');
+    }
+
+    setBgmTrack(src) {
+      const cleanSrc = String(src || '').trim();
+      if (!cleanSrc) {
+        if (this.bgmAudio) {
+          try { this.bgmAudio.pause(); } catch (_) {}
+        }
+        this.bgmTrackSrc = '';
         this.useTrackBgm = false;
+        return false;
+      }
+      if (this.bgmTrackSrc === cleanSrc && this.bgmAudio) {
+        return this.useTrackBgm;
+      }
+      if (this.bgmAudio) {
+        try { this.bgmAudio.pause(); } catch (_) {}
+      }
+      this.bgmTrackSrc = cleanSrc;
+      const audio = new Audio(cleanSrc);
+      audio.preload = 'auto';
+      audio.loop = true;
+      audio.volume = 0.62;
+      this.bgmAudio = audio;
+      this.useTrackBgm = true;
+      audio.addEventListener('error', () => {
+        if (this.bgmAudio === audio) {
+          this.useTrackBgm = false;
+          if (this.bgmMode !== 'stopped' && this.bgmEnabled && !this.muted) {
+            this.startBgmLoop();
+          }
+        }
       });
+      return true;
     }
 
     initSfxPools() {

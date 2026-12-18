@@ -22,6 +22,11 @@
           subtitle: '양치기 다윗의 찬양',
           bgmTitle: '선한 목자 되신 우리 주 (피아워십)',
           bgmSrc: 'assets/audio/bgm_stage1.mp3',
+          bgAssets: {
+            far: 'assets/eden_far.png',
+            mid: 'assets/eden_mid.png',
+            ground: 'assets/eden_ground.png'
+          },
           bgThemeIndex: 0,
           accent: '#2b7a4b',
           comingSoon: false,
@@ -106,16 +111,89 @@
           number: 2,
           title: '2장 · 엘라 골짜기',
           subtitle: '골리앗 앞의 담대한 믿음',
-          bgmTitle: '찬양 2곡 준비 중',
+          bgmTitle: '엘라 골짜기 행진곡 (찬양 추가 시 자동 교체)',
           bgmSrc: '',
+          bgAssets: {
+            far: 'assets/elah_far.png',
+            mid: 'assets/elah_mid.png',
+            ground: 'assets/elah_ground.png'
+          },
           bgThemeIndex: 1,
           accent: '#c85a17',
-          comingSoon: true,
+          comingSoon: false,
           stages: [
-            { id: '2-1', code: '2-1', title: '전장으로 가는 길', subtitle: '업데이트 예정', startSec: 0, endSec: 60, speedScale: 1.05, hpDrainScale: 1.0 },
-            { id: '2-2', code: '2-2', title: '시냇가의 매끄러운 돌 다섯', subtitle: '업데이트 예정', startSec: 0, endSec: 70, speedScale: 1.08, hpDrainScale: 1.0 },
-            { id: '2-3', code: '2-3', title: '만군의 여호와의 이름으로', subtitle: '업데이트 예정', startSec: 0, endSec: 80, speedScale: 1.12, hpDrainScale: 1.05 },
-            { id: '2-4', code: '2-4', title: '골리앗을 이긴 믿음', subtitle: '업데이트 예정', startSec: 0, endSec: 90, speedScale: 1.16, hpDrainScale: 1.1 }
+            {
+              id: '2-1',
+              code: '2-1',
+              title: '전장으로 가는 길',
+              subtitle: '노을빛 협곡 · 경쾌한 BPM 124 행진',
+              startSec: 0.05,
+              endSec: 46.5,
+              speedScale: 1.05,
+              hpDrainScale: 0.96,
+              verse: { id: 'josh1_9', text: '강하고 담대하라 두려워하지 말며 놀라지 말라 네가 어디로 가든지 네 하나님 여호와가 너와 함께 하느니라', ref: '여호수아 1:9' },
+              story: [
+                { speaker: '양치기 다윗', text: '형들에게 도시락을 전하러 엘라 골짜기에 왔는데, 모두가 거인 골리앗 앞에서 두려워 떨고 있어요!' },
+                { speaker: '양치기 다윗', text: '하나님이 함께하시는데 무엇이 두려울까요? 담대하게 전장으로 달려가요!' }
+              ]
+            },
+            {
+              id: '2-2',
+              code: '2-2',
+              title: '시냇가의 매끄러운 돌 다섯',
+              subtitle: '2단 점프와 슬라이드의 리듬 교차',
+              startSec: 46.5,
+              endSec: 93.0,
+              speedScale: 1.09,
+              hpDrainScale: 1.0,
+              verse: { id: 'ps27_1', text: '여호와는 나의 빛이요 나의 구원이시니 내가 누구를 두려워하리요', ref: '시편 27:1' },
+              story: [
+                { speaker: '양치기 다윗', text: '무거운 갑옷 대신 시냇가에서 매끄러운 돌 다섯 개를 골라 주머니에 넣었어요.' },
+                { speaker: '양치기 다윗', text: '익숙한 물매와 믿음 하나면 충분해요! 시냇가를 따라 힘차게 뛰어볼까요?' }
+              ]
+            },
+            {
+              id: '2-3',
+              code: '2-3',
+              title: '만군의 여호와의 이름으로',
+              subtitle: '은혜 타임 & 빠른 리듬 전개',
+              startSec: 93.0,
+              endSec: 139.5,
+              speedScale: 1.13,
+              hpDrainScale: 1.04,
+              verse: { id: '1sam17_45', text: '너는 칼과 창과 단창으로 내게 나아오거니와 나는 만군의 여호와의 이름으로 네게 나아가노라', ref: '사무엘상 17:45' },
+              story: [
+                { speaker: '양치기 다윗', text: '너는 칼과 창으로 내게 나아오거니와, 나는 만군의 여호와의 이름으로 나아가노라!' },
+                { speaker: '양치기 다윗', text: '온 땅이 이스라엘에 하나님이 계신 줄 알게 될 거예요!' }
+              ]
+            },
+            {
+              id: '2-4',
+              code: '2-4',
+              title: '골리앗을 이긴 믿음',
+              subtitle: '2장 클라이맥스 · 승리의 완주!',
+              startSec: 139.5,
+              endSec: 184.0,
+              speedScale: 1.17,
+              hpDrainScale: 1.08,
+              verse: { id: 'phil4_13', text: '내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라', ref: '빌립보서 4:13' },
+              story: [
+                { speaker: '양치기 다윗', text: '드디어 마지막 승부예요! 전쟁은 여호와께 속한 것!' },
+                { speaker: '양치기 다윗', text: '끝까지 믿음으로 완주해서 엘라 골짜기의 승리를 선포해요!' }
+              ]
+            },
+            {
+              id: '2-FULL',
+              code: 'FULL',
+              title: '엘라 골짜기 풀버전 챌린지',
+              subtitle: '3분 전곡 완주 · 2장 하이스코어 도전!',
+              startSec: 0.05,
+              endSec: 184.0,
+              speedScale: 1.12,
+              hpDrainScale: 0.94,
+              isFullSong: true,
+              verse: { id: '1sam17_45', text: '너는 칼과 창과 단창으로 내게 나아오거니와 나는 만군의 여호와의 이름으로 네게 나아가노라', ref: '사무엘상 17:45' }
+            }
           ]
         },
         {
@@ -551,17 +629,27 @@
     }
 
     isStageUnlocked(stageId) {
-      const playable = getAllPlayableStages();
-      const idx = playable.findIndex((item) => item.stage.id === stageId);
+      const entry = findStageEntry(stageId);
+      if (!entry || entry.episode.comingSoon || entry.chapter.comingSoon) return false;
+      // 각 장의 FULL 보너스 곡은 해당 장의 마지막 일반 스테이지 클리어 시 해금
+      if (entry.stage.isFullSong) {
+        const normals = entry.chapter.stages.filter((s) => !s.isFullSong);
+        const lastNormal = normals[normals.length - 1];
+        return lastNormal ? Boolean(this.getStageProgress(lastNormal.id).cleared) : true;
+      }
+      const mainline = getAllPlayableStages().filter((item) => !item.stage.isFullSong);
+      const idx = mainline.findIndex((item) => item.stage.id === stageId);
       if (idx === -1) return false;
       if (idx === 0) return true;
-      return Boolean(this.getStageProgress(playable[idx - 1].stage.id).cleared);
+      return Boolean(this.getStageProgress(mainline[idx - 1].stage.id).cleared);
     }
 
     getNextPlayableStageId(stageId) {
-      const playable = getAllPlayableStages();
-      const idx = playable.findIndex((item) => item.stage.id === stageId);
-      if (idx >= 0 && idx + 1 < playable.length) return playable[idx + 1].stage.id;
+      const entry = findStageEntry(stageId);
+      if (!entry || entry.stage.isFullSong) return null;
+      const mainline = getAllPlayableStages().filter((item) => !item.stage.isFullSong);
+      const idx = mainline.findIndex((item) => item.stage.id === stageId);
+      if (idx >= 0 && idx + 1 < mainline.length) return mainline[idx + 1].stage.id;
       return null;
     }
 

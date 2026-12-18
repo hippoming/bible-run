@@ -90,9 +90,24 @@
 
     loadAssets(map) {
       Object.entries(map).forEach(([key, src]) => {
+        if (!src) return;
         const img = new Image();
         img.src = src;
         this.images[key] = img;
+      });
+    }
+
+    // 챕터별 커스텀 3레이어 배경 등록 (이미지 파일이 없으면 자동으로 테마 배경 폴백)
+    setChapterBgAssets(chapterId, bgAssets) {
+      if (!chapterId || !bgAssets) return;
+      ['far', 'mid', 'ground'].forEach((layer) => {
+        const src = bgAssets[layer];
+        const key = `${chapterId}_${layer}`;
+        if (src && !this.images[key]) {
+          const img = new Image();
+          img.src = src;
+          this.images[key] = img;
+        }
       });
     }
 
@@ -145,9 +160,21 @@
     drawStageBackground(ctx, state) {
       const stage = state.stageIndex % 3;
       const scroll = state.worldScroll;
+      const chapterId = state.stageMeta && state.stageMeta.chapter ? state.stageMeta.chapter.id : null;
+
+      // 챕터 전용 커스텀 PNG가 준비돼 있으면 최우선 사용
+      const customFar = chapterId && this.isReady(`${chapterId}_far`) ? `${chapterId}_far` : null;
+      const customMid = chapterId && this.isReady(`${chapterId}_mid`) ? `${chapterId}_mid` : null;
+      if (customFar) {
+        this.drawSeamlessLayer(ctx, this.images[customFar], scroll * 0.1, 0);
+        if (customMid) {
+          this.drawSeamlessLayer(ctx, this.images[customMid], scroll * 0.34, 24);
+        }
+        return;
+      }
 
       if (stage === 0) {
-        // Stage 1: 나노바나나3 에덴의 동산 3단 패럴랙스!
+        // 1장: 나노바나나3 푸른 초장(에덴) 3단 패럴랙스
         if (this.isReady('eden_far')) {
           this.drawSeamlessLayer(ctx, this.images.eden_far, scroll * 0.1, 0);
         } else {
@@ -159,15 +186,116 @@
         }
 
         if (this.isReady('eden_mid')) {
-          // 중간 배경은 땅 바로 뒤로 자연스럽게 배치 (하단 여유분은 바닥 레이어에 가려짐)
           this.drawSeamlessLayer(ctx, this.images.eden_mid, scroll * 0.34, 24);
         }
       } else if (stage === 1) {
-        // Stage 2: 갈라진 홍해 길 (나노바나나 홍해 시트 추가 전에도 퀄리티 높게!)
-        this.drawRedSeaBackground(ctx, state);
+        // 2장: 엘라 골짜기 (노을 협곡 · 진영 깃발 · 시냇가 테마)
+        this.drawElahValleyBackground(ctx, state);
       } else {
-        // Stage 3: 광야의 별밤
+        // 3장: 예루살렘 성 / 광야의 별밤
         this.drawWildernessNightBackground(ctx, state);
+      }
+    }
+
+    drawElahValleyBackground(ctx, state) {
+      const w = this.width;
+      const gY = this.groundY;
+      const scroll = state.worldScroll;
+      const t = state.time;
+
+      // 1) 노을빛 엘라 골짜기 하늘
+      const sky = ctx.createLinearGradient(0, 0, 0, gY);
+      sky.addColorStop(0, '#4a2545');
+      sky.addColorStop(0.42, '#c85a2b');
+      sky.addColorStop(0.78, '#f59f3d');
+      sky.addColorStop(1, '#ffe49e');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, gY);
+
+      // 따뜻한 태양 + 후광
+      const sunX = w * 0.72;
+      const sunY = gY * 0.34;
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 165);
+      sunGlow.addColorStop(0, 'rgba(255, 248, 210, 0.95)');
+      sunGlow.addColorStop(0.45, 'rgba(255, 198, 92, 0.42)');
+      sunGlow.addColorStop(1, 'rgba(255, 150, 60, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, 165, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2) 원경 협곡 산맥 (느린 패럴랙스)
+      ctx.fillStyle = '#8f3f27';
+      ctx.beginPath();
+      ctx.moveTo(0, gY);
+      const farShift = (scroll * 0.1) % 320;
+      for (let x = -320; x <= w + 320; x += 160) {
+        const px = x - farShift;
+        ctx.lineTo(px, gY - 195);
+        ctx.lineTo(px + 55, gY - 235);
+        ctx.lineTo(px + 115, gY - 220);
+        ctx.lineTo(px + 160, gY - 170);
+      }
+      ctx.lineTo(w, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3) 중경 엘라 언덕 + 진영 천막 & 깃발
+      ctx.fillStyle = '#b4532a';
+      ctx.beginPath();
+      ctx.moveTo(0, gY);
+      const midShift = (scroll * 0.28) % 260;
+      for (let x = -260; x <= w + 260; x += 260) {
+        const px = x - midShift;
+        ctx.quadraticCurveTo(px + 130, gY - 145, px + 260, gY - 82);
+      }
+      ctx.lineTo(w, gY);
+      ctx.closePath();
+      ctx.fill();
+
+      // 진영 천막 & 나부끼는 깃발
+      const campShift = (scroll * 0.34) % 420;
+      for (let x = -420; x <= w + 420; x += 420) {
+        const cx = x - campShift + 180;
+        const baseY = gY - 72;
+        // 천막
+        ctx.fillStyle = '#f6e2b3';
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx - 34, baseY);
+        ctx.lineTo(cx, baseY - 46);
+        ctx.lineTo(cx + 34, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // 깃대 + 깃발
+        ctx.beginPath();
+        ctx.moveTo(cx + 46, baseY);
+        ctx.lineTo(cx + 46, baseY - 68);
+        ctx.stroke();
+        const wave = Math.sin(t * 6 + cx * 0.02) * 5;
+        ctx.fillStyle = '#e03131';
+        ctx.beginPath();
+        ctx.moveTo(cx + 46, baseY - 66);
+        ctx.quadraticCurveTo(cx + 66, baseY - 62 + wave, cx + 82, baseY - 56);
+        ctx.lineTo(cx + 46, baseY - 46);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 4) 시냇가 반짝임 (길 바로 뒤)
+      const brookGrad = ctx.createLinearGradient(0, gY - 38, 0, gY);
+      brookGrad.addColorStop(0, '#38bdf8');
+      brookGrad.addColorStop(1, '#0284c7');
+      ctx.fillStyle = brookGrad;
+      ctx.fillRect(0, gY - 32, w, 32);
+      ctx.fillStyle = 'rgba(255, 250, 220, 0.45)';
+      const waterShift = (scroll * 0.55) % 120;
+      for (let x = -120; x < w + 120; x += 120) {
+        ctx.fillRect(x - waterShift, gY - 22, 46, 4);
+        ctx.fillRect(x - waterShift + 52, gY - 12, 32, 3);
       }
     }
 
@@ -379,7 +507,9 @@
         ctx.fillRect(pit.x, groundY - 8, pit.width, groundH + 16);
       });
 
-      const useEdenPng = stage === 0 && this.isReady('eden_ground');
+      const chapterId = state.stageMeta && state.stageMeta.chapter ? state.stageMeta.chapter.id : null;
+      const customGroundKey = chapterId && this.isReady(`${chapterId}_ground`) ? `${chapterId}_ground` : null;
+      const useEdenPng = !customGroundKey && stage === 0 && this.isReady('eden_ground');
       // eden_ground.png에서 돌길 윗면이 y=516 부근 -> groundY(585)에 딱 맞추기 위해 yOffset = +69
       // (동시에 우하단 로고 영역 y=655~705가 724+로 자연스럽게 캔버스 아래로 빠짐!)
       const edenGroundYOffset = groundY - 516;
@@ -394,7 +524,9 @@
         ctx.rect(seg.start, groundY - 52, segW, groundH + 64);
         ctx.clip();
 
-        if (useEdenPng) {
+        if (customGroundKey) {
+          this.drawSeamlessLayer(ctx, this.images[customGroundKey], state.worldScroll, edenGroundYOffset);
+        } else if (useEdenPng) {
           this.drawSeamlessLayer(ctx, this.images.eden_ground, state.worldScroll, edenGroundYOffset);
         } else {
           this.drawFallbackGround(ctx, seg, stage, state.worldScroll);
