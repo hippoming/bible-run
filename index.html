@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261218c" />
+  <link rel="stylesheet" href="style.css?v=20261218d" />
 </head>
 <body>
   <div class="rotate-hint" aria-live="polite">📱 폰을 가로로 돌리면 더 넓고 시원하게 달릴 수 있어요!</div>
@@ -131,18 +131,30 @@
         </button>
       </div>
 
-      <!-- ① 쿠키런 스타일 타이틀 스플래시 (터치하여 시작) -->
-      <section class="overlay splash-overlay" id="splashOverlay">
-        <div class="splash-content">
-          <div class="ribbon-tag">BIBLE RUNNER ADVENTURE</div>
-          <h1 class="game-title splash-title">
-            <span class="title-main">바이블런</span>
-            <span class="title-sub">BIBLE RUN</span>
-          </h1>
-          <p class="splash-tagline">찬양에 맞춰 달리는 믿음의 경주</p>
-          <button class="splash-touch-pill" id="splashStartBtn" type="button">
-            ✨ 화면을 터치하여 시작하세요 ✨
-          </button>
+      <!-- ① 클래식 쿠키런 스타일 로딩 / 타이틀 화면 -->
+      <section class="overlay splash-overlay cr-splash" id="splashOverlay">
+        <div class="cr-splash-meta">
+          <strong>BIBLE RUN</strong>
+          <span>현재버전: 1.0.0</span>
+          <span id="splashUserTag">주자: 준비 중</span>
+        </div>
+
+        <div class="cr-splash-center">
+          <div class="cr-splash-art-stage">
+            <img class="cr-splash-david" src="assets/david_run1.png" alt="다윗 만나" />
+            <div class="cr-splash-pet">🐑</div>
+          </div>
+
+          <h1 class="cr-logo-title">바이블런</h1>
+          <div class="cr-logo-sub">만나들의 믿음의 경주!</div>
+          <div class="cr-logo-ribbon">★ ★ 찬양과 함께 달리기 ★ ★</div>
+        </div>
+
+        <div class="cr-loading-wrap" id="splashStartBtn" role="button" tabindex="0">
+          <div class="cr-loading-track">
+            <div class="cr-loading-fill" id="splashLoadingFill"></div>
+            <span class="cr-loading-text" id="splashLoadingText">찬양과 말씀을 불러오는 중... 0%</span>
+          </div>
         </div>
       </section>
 
@@ -179,88 +191,102 @@
         </div>
       </section>
 
-      <!-- ③ 쿠키런 스타일 풀스크린 메인 로비 -->
-      <section class="overlay lobby-overlay" id="startOverlay" hidden>
-        <!-- 상단 리소스·프로필 바 -->
-        <div class="lobby-topbar">
-          <button class="lobby-profile-pill" id="lobbyProfileBtn" type="button" title="계정 및 설정">
-            <div class="lobby-profile-avatar">
-              <img id="titleAvatarImg" src="assets/david_portrait.png" alt="다윗 만나" />
-            </div>
-            <div class="lobby-profile-text">
-              <strong id="lobbyPlayerName">다윗 주자</strong>
-              <span id="titleMannaName">다윗 만나 Lv.1</span>
-            </div>
+      <!-- ③ 클래식 쿠키런 2분할 메인 로비 (좌: 랭킹 보드 / 우: 다윗 쇼케이스 & 게임 시작) -->
+      <section class="overlay cr-lobby-overlay" id="startOverlay" hidden>
+        <!-- 상단 리소스 바 -->
+        <div class="cr-topbar">
+          <button class="cr-profile-chip" id="lobbyProfileBtn" type="button" title="계정 및 설정">
+            <span class="cr-lv-star" id="lobbyLvBadge">Lv.1</span>
+            <strong id="lobbyPlayerName">다윗 주자</strong>
           </button>
 
-          <div class="lobby-resources">
-            <div class="res-pill res-talents">
-              <span class="res-icon">🪙</span>
+          <div class="cr-res-group">
+            <div class="cr-res-pill cr-res-talent">
+              <span>🪙</span>
               <strong id="titleTalents">0</strong>
             </div>
-            <div class="res-pill res-stars">
-              <span class="res-icon">★</span>
+            <div class="cr-res-pill cr-res-star">
+              <span>★</span>
               <strong id="titleStars">0/12</strong>
             </div>
-            <div class="res-pill res-best">
-              <span class="res-label">BEST</span>
+            <div class="cr-res-pill cr-res-best">
+              <small>BEST</small>
               <strong id="startBestScore">0</strong>
             </div>
-            <button class="lobby-icon-btn" id="openSettingsBtn" type="button" title="설정" aria-label="설정">⚙️</button>
+            <button class="cr-settings-btn" id="openSettingsBtn" type="button" title="설정" aria-label="설정">⚙️</button>
           </div>
         </div>
 
-        <!-- 중앙 오픈 히어로 스테이지 (다윗 + 장착 펫) -->
-        <div class="lobby-center-stage">
-          <div class="lobby-hero-showcase">
-            <div class="lobby-pet-float" id="lobbyPetBadge" title="장착 중인 펫">
-              <span class="lobby-pet-icon" id="lobbyPetIcon">🐑</span>
-              <span class="lobby-pet-lv" id="lobbyPetLv">Lv.1</span>
+        <!-- 좌/우 2분할 메인 바디 -->
+        <div class="cr-body">
+          <!-- 좌측: 갈색 우드 랭킹 보드 -->
+          <div class="cr-rank-panel">
+            <div class="cr-rank-header">
+              <div class="cr-rank-ep-info">
+                <small>선택 스테이지</small>
+                <strong id="titleSelectedStageDesc">EP.1 · 1-1 푸른 초장의 아침</strong>
+              </div>
+              <div class="cr-rank-badges">
+                <span class="cr-mini-chip" id="lobbyVerseCountChip">📖 0/12</span>
+              </div>
             </div>
-            <div class="lobby-nameplate">
-              <span id="titleSkinName">양치기 다윗</span>
-              <span class="lobby-nameplate-dot">·</span>
-              <span id="lobbyPetName">🐑 어린 양</span>
+
+            <div class="cr-rank-tabs">
+              <button class="cr-rank-tab active" id="lobbyRankTabWeekly" type="button">주간 랭킹</button>
+              <button class="cr-rank-tab" id="lobbyRankTabStage" type="button">스테이지 랭킹</button>
+            </div>
+
+            <div class="cr-rank-subbar">
+              <span id="lobbyRankSummary">🏆 이번 주 최고 점수 순위</span>
+              <button class="cr-rank-more-btn" id="openRankingBtn" type="button">전체보기 ▶</button>
+            </div>
+
+            <div class="cr-rank-list" id="lobbyRankList"></div>
+
+            <div class="cr-rank-footer">
+              <div class="cr-mission-progress">
+                <span class="cr-mission-label" id="lobbyMissionLabel">🏆 도전 미션</span>
+                <div class="cr-mission-bar"><div class="cr-mission-fill" id="lobbyMissionFill" style="width:0%"></div></div>
+              </div>
+              <button class="cr-footer-btn" id="openJournalBtn" type="button">
+                🏆 미션<span class="notify-dot" id="missionNotifyDot" hidden></span>
+              </button>
             </div>
           </div>
 
-          <div class="lobby-quick-rank" id="lobbyRankCard" role="button" tabindex="0">
-            <span class="lobby-rank-label">🏆 이번 주 랭킹</span>
-            <strong id="lobbyRankSummary">첫 기록에 도전해 보세요!</strong>
-          </div>
-        </div>
+          <!-- 우측: 다윗 아치 쇼케이스 + 청록 바 + 초록 게임 시작 -->
+          <div class="cr-hero-panel">
+            <div class="cr-hero-top-btns">
+              <button class="cr-top-pill cr-pill-episode" id="openStagesBtn" type="button">🗺️ 에피소드</button>
+              <button class="cr-top-pill cr-pill-fullsong" id="openFullSongBtn" type="button">🎵 풀곡 챌린지</button>
+            </div>
 
-        <!-- 하단 쿠키런 스타일 액션 독 -->
-        <div class="lobby-bottombar">
-          <div class="lobby-menu-dock">
-            <button class="dock-btn dock-stages" id="openStagesBtn" type="button">
-              <span class="dock-gloss" aria-hidden="true"></span>
-              <span class="dock-ico">🗺️</span>
-              <span class="dock-txt">스테이지</span>
-            </button>
-            <button class="dock-btn dock-closet" id="openClosetBtn" type="button">
-              <span class="dock-gloss" aria-hidden="true"></span>
-              <span class="dock-ico">👗</span>
-              <span class="dock-txt">만나·펫</span>
-            </button>
-            <button class="dock-btn dock-journal" id="openJournalBtn" type="button">
-              <span class="dock-gloss" aria-hidden="true"></span>
-              <span class="dock-ico">📖</span>
-              <span class="dock-txt">말씀·미션</span>
-              <span class="notify-dot" id="missionNotifyDot" hidden></span>
-            </button>
-            <button class="dock-btn dock-ranking" id="openRankingBtn" type="button">
-              <span class="dock-gloss" aria-hidden="true"></span>
-              <span class="dock-ico">🏆</span>
-              <span class="dock-txt">랭킹</span>
-            </button>
-          </div>
+            <div class="cr-arch-window">
+              <div class="cr-arch-sky"></div>
+              <div class="cr-arch-characters">
+                <button class="cr-pet-float" id="lobbyPetBadge" type="button" title="펫 변경">
+                  <span class="lobby-pet-icon" id="lobbyPetIcon">🐑</span>
+                  <span class="lobby-pet-lv" id="lobbyPetLv">Lv.1</span>
+                </button>
+                <img class="cr-hero-sprite" id="titleAvatarImg" src="assets/david_run1.png" alt="다윗 만나" />
+              </div>
+              <div class="cr-hero-nameplate">
+                <strong id="titleMannaName">다윗 만나 Lv.1</strong>
+                <span id="titleSkinName">양치기 다윗</span>
+                <span class="cr-dot">·</span>
+                <span id="lobbyPetName">🐑 어린 양</span>
+              </div>
+            </div>
 
-          <div class="lobby-play-cluster">
-            <div class="lobby-stage-pill" id="titleSelectedStageDesc">EP.1 다윗 · 1-1 푸른 초장의 아침</div>
-            <button class="primary-btn lobby-play-btn" id="startBtn" type="button">
+            <div class="cr-teal-bar">
+              <button class="cr-teal-seg" id="openPetsDirectBtn" type="button">🐾 펫</button>
+              <button class="cr-teal-seg" id="openClosetBtn" type="button">👗 만나</button>
+              <button class="cr-teal-seg" id="openVersesDirectBtn" type="button">📖 말씀</button>
+            </div>
+
+            <button class="cr-play-btn" id="startBtn" type="button">
               <span class="btn-gloss" aria-hidden="true"></span>
-              <span class="btn-label" id="startBtnLabel">▶ 1-1 달리기!</span>
+              <span class="btn-label" id="startBtnLabel">게임 시작</span>
             </button>
           </div>
         </div>
@@ -593,14 +619,14 @@
     </main>
   </div>
 
-  <script src="src/audio.js?v=20261218c"></script>
-  <script src="src/progression.js?v=20261218c"></script>
-  <script src="src/cloudConfig.js?v=20261218c"></script>
-  <script src="src/account.js?v=20261218c"></script>
-  <script src="src/rhythmChart.js?v=20261218c"></script>
-  <script src="src/patterns.js?v=20261218c"></script>
-  <script src="src/renderer.js?v=20261218c"></script>
-  <script src="src/editor.js?v=20261218c"></script>
-  <script src="src/game.js?v=20261218c"></script>
+  <script src="src/audio.js?v=20261218d"></script>
+  <script src="src/progression.js?v=20261218d"></script>
+  <script src="src/cloudConfig.js?v=20261218d"></script>
+  <script src="src/account.js?v=20261218d"></script>
+  <script src="src/rhythmChart.js?v=20261218d"></script>
+  <script src="src/patterns.js?v=20261218d"></script>
+  <script src="src/renderer.js?v=20261218d"></script>
+  <script src="src/editor.js?v=20261218d"></script>
+  <script src="src/game.js?v=20261218d"></script>
 </body>
 </html>

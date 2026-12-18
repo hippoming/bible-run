@@ -66,6 +66,7 @@
       this.selectedClosetTab = 'skins';
       this.selectedJournalTab = 'missions';
       this.selectedRankingTab = 'weekly';
+      this.lobbyRankMode = 'weekly';
       this.activeCutscene = null;
       this.pendingNextStageId = null;
       this.tutorialTimer = null;
@@ -111,6 +112,9 @@
         startOverlay: document.getElementById('startOverlay'),
         splashOverlay: document.getElementById('splashOverlay'),
         splashStartBtn: document.getElementById('splashStartBtn'),
+        splashLoadingFill: document.getElementById('splashLoadingFill'),
+        splashLoadingText: document.getElementById('splashLoadingText'),
+        splashUserTag: document.getElementById('splashUserTag'),
         loginOverlay: document.getElementById('loginOverlay'),
         loginForm: document.getElementById('loginForm'),
         loginNameInput: document.getElementById('loginNameInput'),
@@ -120,6 +124,16 @@
         loginSavedChips: document.getElementById('loginSavedChips'),
         lobbyProfileBtn: document.getElementById('lobbyProfileBtn'),
         lobbyPlayerName: document.getElementById('lobbyPlayerName'),
+        lobbyLvBadge: document.getElementById('lobbyLvBadge'),
+        lobbyVerseCountChip: document.getElementById('lobbyVerseCountChip'),
+        lobbyRankTabWeekly: document.getElementById('lobbyRankTabWeekly'),
+        lobbyRankTabStage: document.getElementById('lobbyRankTabStage'),
+        lobbyRankList: document.getElementById('lobbyRankList'),
+        lobbyMissionLabel: document.getElementById('lobbyMissionLabel'),
+        lobbyMissionFill: document.getElementById('lobbyMissionFill'),
+        openFullSongBtn: document.getElementById('openFullSongBtn'),
+        openPetsDirectBtn: document.getElementById('openPetsDirectBtn'),
+        openVersesDirectBtn: document.getElementById('openVersesDirectBtn'),
         lobbyPetBadge: document.getElementById('lobbyPetBadge'),
         lobbyPetIcon: document.getElementById('lobbyPetIcon'),
         lobbyPetLv: document.getElementById('lobbyPetLv'),
@@ -230,6 +244,7 @@
       this.updateTitleSummary();
       this.syncSoundButtons();
       this.applyHandednessUI();
+      this.startSplashLoadingBar();
 
       this.input = {
         jumpHeld: false,
@@ -393,6 +408,46 @@
           this.audio.playClick();
           this.selectedClosetTab = 'pets';
           this.openCloset();
+        });
+      }
+      if (this.ui.lobbyRankTabWeekly) {
+        this.ui.lobbyRankTabWeekly.addEventListener('click', () => {
+          this.audio.playClick();
+          this.lobbyRankMode = 'weekly';
+          this.renderLobbyRankList();
+        });
+      }
+      if (this.ui.lobbyRankTabStage) {
+        this.ui.lobbyRankTabStage.addEventListener('click', () => {
+          this.audio.playClick();
+          this.lobbyRankMode = 'stage';
+          this.renderLobbyRankList();
+        });
+      }
+      if (this.ui.openPetsDirectBtn) {
+        this.ui.openPetsDirectBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedClosetTab = 'pets';
+          this.openCloset();
+        });
+      }
+      if (this.ui.openVersesDirectBtn) {
+        this.ui.openVersesDirectBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedJournalTab = 'verses';
+          this.openJournal();
+        });
+      }
+      if (this.ui.openFullSongBtn) {
+        this.ui.openFullSongBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          if (this.progress && this.progress.isStageUnlocked('1-FULL')) {
+            this.progress.selectStage('1-FULL');
+            this.updateTitleSummary();
+            this.startGame(undefined, '1-FULL');
+          } else {
+            this.openStageSelect();
+          }
         });
       }
       if (this.ui.lobbyRankCard) this.ui.lobbyRankCard.addEventListener('click', () => { this.audio.playClick(); this.openRanking(); });
@@ -1067,6 +1122,74 @@
       reader.readAsText(file);
     }
 
+    startSplashLoadingBar() {
+      if (this.ui.splashUserTag) {
+        const acc = this.account ? this.account.getCurrentAccount() : null;
+        this.ui.splashUserTag.textContent = acc ? `주자: ${acc.name}` : '주자: 간편 로그인 준비';
+      }
+      if (!this.ui.splashLoadingFill || !this.ui.splashLoadingText) return;
+      let pct = 0;
+      const steps = [
+        { p: 32, msg: '찬양과 말씀을 불러오는 중...' },
+        { p: 68, msg: '푸른 초장을 준비하는 중...' },
+        { p: 100, msg: '✨ 화면을 터치하여 시작! (100%)' }
+      ];
+      let idx = 0;
+      const tick = () => {
+        if (idx >= steps.length) return;
+        const cur = steps[idx++];
+        pct = cur.p;
+        this.ui.splashLoadingFill.style.width = `${pct}%`;
+        this.ui.splashLoadingText.textContent = pct < 100 ? `${cur.msg} ${pct}%` : cur.msg;
+        if (idx < steps.length) setTimeout(tick, 320);
+      };
+      setTimeout(tick, 120);
+    }
+
+    renderLobbyRankList() {
+      if (!this.account || !this.ui.lobbyRankList) return;
+      const entry = this.progress ? this.progress.getSelectedStageEntry() : null;
+      const stageId = entry ? entry.stage.id : '1-1';
+      const mode = this.lobbyRankMode === 'stage' ? stageId : 'weekly';
+
+      if (this.ui.lobbyRankTabWeekly) this.ui.lobbyRankTabWeekly.classList.toggle('active', this.lobbyRankMode === 'weekly');
+      if (this.ui.lobbyRankTabStage) {
+        this.ui.lobbyRankTabStage.classList.toggle('active', this.lobbyRankMode === 'stage');
+        this.ui.lobbyRankTabStage.textContent = `${stageId} 랭킹`;
+      }
+      if (this.ui.lobbyRankSummary) {
+        this.ui.lobbyRankSummary.textContent =
+          this.lobbyRankMode === 'stage' ? `🎵 ${stageId} 스테이지 최고 점수` : '🏆 이번 주 최고 점수 순위';
+      }
+
+      const list = this.account.getLocalLeaderboard(mode);
+      const myKey = this.account.currentUser ? this.account.currentUser.key : null;
+      if (!list || list.length === 0) {
+        this.ui.lobbyRankList.innerHTML =
+          '<div class="rank-empty" style="padding:20px 10px;font-size:13px;">아직 등록된 기록이 없어요!<br/>오른쪽 <b>게임 시작</b>을 눌러 첫 1위에 도전하세요 🏃‍♂️</div>';
+        return;
+      }
+
+      const medal = (r) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `${r}`);
+      this.ui.lobbyRankList.innerHTML = list
+        .slice(0, 10)
+        .map((row) => {
+          const isMe = myKey && row.key === myKey;
+          const starsTxt = row.stars > 0 ? '★'.repeat(row.stars) : '';
+          return `
+            <div class="cr-rank-item${isMe ? ' is-me' : ''}">
+              <span class="cr-rank-num">${medal(row.rank)}</span>
+              <div class="cr-rank-player">
+                <strong>${row.name}${isMe ? ' (나)' : ''}</strong>
+                <span>${row.stageId || ''} ${starsTxt}</span>
+              </div>
+              <strong class="cr-rank-pts">${Number(row.score || 0).toLocaleString()}</strong>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
     updateTitleSummary() {
       if (!this.progress) return;
       const entry = this.progress.getSelectedStageEntry();
@@ -1075,6 +1198,9 @@
       const acc = this.account ? this.account.getCurrentAccount() : null;
       if (this.ui.lobbyPlayerName) {
         this.ui.lobbyPlayerName.textContent = acc ? acc.name : '다윗 주자';
+      }
+      if (this.ui.lobbyLvBadge) {
+        this.ui.lobbyLvBadge.textContent = `Lv.${loadout.mannaLevel}`;
       }
       if (this.ui.titleMannaName) {
         this.ui.titleMannaName.textContent = `${loadout.manna.name} Lv.${loadout.mannaLevel}`;
@@ -1091,23 +1217,23 @@
       if (this.ui.titleTalents) this.ui.titleTalents.textContent = this.progress.data.talents.toLocaleString();
       if (this.ui.titleStars) this.ui.titleStars.textContent = `${stars.earned}/${stars.max}`;
       if (this.ui.startBtnLabel && entry) {
-        this.ui.startBtnLabel.textContent = `▶ ${entry.stage.code} 달리기!`;
+        this.ui.startBtnLabel.textContent = `게임 시작 (${entry.stage.code})`;
+      }
+      if (this.ui.lobbyVerseCountChip && global.BibleRunProgress) {
+        const totalV = global.BibleRunProgress.SCRIPTURE_CARDS.length;
+        const ownedV = (this.progress.data.collectedVerseIds || []).length;
+        this.ui.lobbyVerseCountChip.textContent = `📖 ${ownedV}/${totalV}`;
+      }
+      if (this.ui.lobbyMissionLabel && this.ui.lobbyMissionFill && global.BibleRunProgress) {
+        const totalM = global.BibleRunProgress.MISSIONS.length;
+        const doneM = (this.progress.data.claimedMissionIds || []).length;
+        this.ui.lobbyMissionLabel.textContent = `🏆 도전 미션 ${doneM}/${totalM}`;
+        this.ui.lobbyMissionFill.style.width = `${Math.round((doneM / Math.max(1, totalM)) * 100)}%`;
       }
       if (this.ui.missionNotifyDot) {
         this.ui.missionNotifyDot.hidden = this.progress.getClaimableMissionCount() <= 0;
       }
-      if (this.ui.lobbyRankSummary && this.account) {
-        const weekly = this.account.getLocalLeaderboard('weekly');
-        const myKey = this.account.currentUser ? this.account.currentUser.key : null;
-        const myRow = myKey ? weekly.find((r) => r.key === myKey) : null;
-        if (myRow) {
-          this.ui.lobbyRankSummary.textContent = `내 순위 ${myRow.rank}위 · ${myRow.score.toLocaleString()}점`;
-        } else if (weekly.length > 0) {
-          this.ui.lobbyRankSummary.textContent = `현재 1위 ${weekly[0].name} (${weekly[0].score.toLocaleString()}점)`;
-        } else {
-          this.ui.lobbyRankSummary.textContent = '첫 기록에 도전해 보세요!';
-        }
-      }
+      this.renderLobbyRankList();
     }
 
     openCutscene(entry) {
