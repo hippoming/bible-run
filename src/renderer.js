@@ -1210,13 +1210,10 @@
         spriteKey = runFrames[frameIdx];
       }
 
-      // 달리기 생동감 바운스 & 쿠키런급 앞으로 기울기 + 스쿼시/스트레치
+      // 달리기: 상체는 똑바로 유지(기울기 0)하고 가벼운 바운스만, 다리는 아래에서 양쪽 번갈아 애니메이션!
       const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && p.hurtExpressionTime <= 0;
-      const runPhase = state.time * 24;
-      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 11 : 0;
-      const runTilt = isRunning ? Math.sin(runPhase) * 0.065 + 0.085 : 0;
-      const runSquashX = isRunning ? 1 + Math.cos(runPhase * 2) * 0.045 : 1;
-      const runSquashY = isRunning ? 1 - Math.cos(runPhase * 2) * 0.045 : 1;
+      const runPhase = state.time * 22;
+      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 5 : 0;
 
       ctx.translate(cx, p.y - runBounce);
 
@@ -1228,33 +1225,14 @@
         this.drawEagleWingsAura(ctx, giantScale, state.time);
       }
 
-      // 달릴 때 발밑 쿠키런 스타일 고속 회전 발자국 모션 호 (다다다닥 느낌!)
-      if (isRunning && state.mode === 'playing') {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(255, 250, 232, 0.72)';
-        ctx.lineWidth = 4;
-        ctx.lineCap = 'round';
-        const swing = Math.sin(runPhase);
-        ctx.beginPath();
-        ctx.arc(-8 + swing * 12, -14, 18, 0.25, Math.PI * 0.85);
-        ctx.stroke();
-        ctx.strokeStyle = 'rgba(255, 224, 130, 0.52)';
-        ctx.beginPath();
-        ctx.arc(8 - swing * 12, -12, 15, 0.3, Math.PI * 0.8);
-        ctx.stroke();
-        ctx.restore();
-      }
+      ctx.scale(p.scaleX * giantScale, p.scaleY * giantScale);
 
-      ctx.scale(p.scaleX * runSquashX * giantScale, p.scaleY * runSquashY * giantScale);
-
-      // 2단 점프 회전 or 달리기 기울기 (슬라이드 시 머리 크기가 작아지지 않게 비율 유지!)
+      // 2단 점프 회전 (슬라이드 시 머리 크기가 작아지지 않게 비율 유지!)
       const baseDrawH = p.isSliding ? 146 : 168;
       if (p.spinAngle !== 0) {
         ctx.translate(0, -baseDrawH * 0.5);
         ctx.rotate(p.spinAngle);
         ctx.translate(0, baseDrawH * 0.5);
-      } else if (runTilt !== 0) {
-        ctx.rotate(runTilt);
       }
 
       // 슬라이드 속도 바람선
@@ -1278,8 +1256,28 @@
         const aspect = img.naturalWidth / img.naturalHeight;
         const drawH = baseDrawH;
         const drawW = drawH * aspect;
-        // 발끝이 groundY에 착 달라붙도록 y = -drawH + 6
-        ctx.drawImage(img, -drawW * 0.5, -drawH + 6, drawW, drawH);
+        const topY = -drawH + 6;
+        const leftX = -drawW * 0.5;
+
+        if (isRunning) {
+          // 1) 뒤쪽·앞쪽 다리를 쿠키런처럼 좌/우 번갈아 스윙 (옷단 바로 아래에서 자연스럽게 연결!)
+          const swing = Math.sin(runPhase) * 0.76;
+          this.drawAnimatedDavidLeg(ctx, 4, topY + drawH * 0.82, -swing, true);
+          this.drawAnimatedDavidLeg(ctx, 10, topY + drawH * 0.82, swing, false);
+
+          // 2) 상체 + 왼쪽 지팡이는 그대로 유지하고, 기존 고정 다리 영역(하단 17%)만 깔끔히 클리핑
+          ctx.save();
+          ctx.beginPath();
+          // 왼쪽 지팡이 전체 (0% ~ 34%)
+          ctx.rect(leftX, topY, drawW * 0.34, drawH);
+          // 상체 + 튜닉 옷단 (34% ~ 100%, 위에서 83.5%까지)
+          ctx.rect(leftX + drawW * 0.33, topY, drawW * 0.67, drawH * 0.835);
+          ctx.clip();
+          ctx.drawImage(img, leftX, topY, drawW, drawH);
+          ctx.restore();
+        } else {
+          ctx.drawImage(img, leftX, topY, drawW, drawH);
+        }
       } else {
         ctx.fillStyle = '#f5c469';
         ctx.beginPath();
@@ -1291,6 +1289,37 @@
       if (state.shieldTime > 0) {
         this.drawShieldAura(ctx, baseDrawH, state.time);
       }
+
+      ctx.restore();
+    }
+
+    drawAnimatedDavidLeg(ctx, hipX, hipY, angle, isBack) {
+      ctx.save();
+      ctx.translate(hipX, hipY);
+      ctx.rotate(angle);
+
+      // 다리 (다윗 피부톤 + 진한 갈색 외곽선)
+      ctx.fillStyle = isBack ? '#efc89f' : '#fce0bd';
+      ctx.strokeStyle = '#6b3b18';
+      ctx.lineWidth = 3;
+      roundRectPath(ctx, -7, -2, 14, 24, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      // 갈색 샌들 발
+      ctx.fillStyle = isBack ? '#5c3118' : '#7a4224';
+      ctx.beginPath();
+      ctx.ellipse(3, 21, 11, 6.5, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 샌들 끈 하이라이트
+      ctx.strokeStyle = '#d4a373';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-4, 18);
+      ctx.quadraticCurveTo(3, 15, 9, 19);
+      ctx.stroke();
 
       ctx.restore();
     }
