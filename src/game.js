@@ -48,6 +48,7 @@
   ];
 
   const BEST_SCORE_KEY = 'bible_run_best_score_v1';
+  const HANDEDNESS_KEY = 'bible_run_handedness_v1';
 
   class BibleRunGame {
     constructor() {
@@ -139,12 +140,14 @@
         settingsSwitchAccountBtn: document.getElementById('settingsSwitchAccountBtn'),
         settingsBgmBtn: document.getElementById('settingsBgmBtn'),
         settingsSfxBtn: document.getElementById('settingsSfxBtn'),
+        settingsHandBtn: document.getElementById('settingsHandBtn'),
         settingsExportBtn: document.getElementById('settingsExportBtn'),
         settingsImportBtn: document.getElementById('settingsImportBtn'),
         settingsImportFile: document.getElementById('settingsImportFile'),
         openEditorSettingsBtn: document.getElementById('openEditorSettingsBtn'),
         pauseBgmToggleBtn: document.getElementById('pauseBgmToggleBtn'),
         pauseSfxToggleBtn: document.getElementById('pauseSfxToggleBtn'),
+        pauseHandBtn: document.getElementById('pauseHandBtn'),
         homeFromPauseBtn: document.getElementById('homeFromPauseBtn'),
         tutorialToast: document.getElementById('tutorialToast'),
         resultRivalBanner: document.getElementById('resultRivalBanner'),
@@ -222,9 +225,11 @@
           this.bestScore = acc.bestScore;
         }
       }
+      this.handedness = this.loadHandedness();
       this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
       this.updateTitleSummary();
       this.syncSoundButtons();
+      this.applyHandednessUI();
 
       this.input = {
         jumpHeld: false,
@@ -395,6 +400,18 @@
       if (this.ui.closeRankingBtn) this.ui.closeRankingBtn.addEventListener('click', () => { this.audio.playClick(); this.closeRanking(); });
       if (this.ui.openSettingsBtn) this.ui.openSettingsBtn.addEventListener('click', () => { this.audio.playClick(); this.openSettings(); });
       if (this.ui.closeSettingsBtn) this.ui.closeSettingsBtn.addEventListener('click', () => { this.audio.playClick(); this.closeSettings(); });
+      if (this.ui.pauseHandBtn) {
+        this.ui.pauseHandBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.toggleHandedness();
+        });
+      }
+      if (this.ui.settingsHandBtn) {
+        this.ui.settingsHandBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.toggleHandedness();
+        });
+      }
       if (this.ui.settingsBgmBtn) {
         this.ui.settingsBgmBtn.addEventListener('click', () => {
           this.audio.toggleBgm();
@@ -863,6 +880,46 @@
       this.tutorialTimer = setTimeout(() => {
         if (this.ui.tutorialToast) this.ui.tutorialToast.hidden = true;
       }, 4200);
+    }
+
+    loadHandedness() {
+      try {
+        return localStorage.getItem(HANDEDNESS_KEY) === 'left' ? 'left' : 'right';
+      } catch (_) {
+        return 'right';
+      }
+    }
+
+    toggleHandedness() {
+      this.handedness = this.handedness === 'left' ? 'right' : 'left';
+      try {
+        localStorage.setItem(HANDEDNESS_KEY, this.handedness);
+      } catch (_) {
+        // ignore
+      }
+      this.applyHandednessUI();
+    }
+
+    applyHandednessUI() {
+      const isLeft = this.handedness === 'left';
+      if (this.ui.touchControls) {
+        this.ui.touchControls.classList.toggle('left-handed', isLeft);
+        this.ui.touchControls.classList.toggle('right-handed', !isLeft);
+      }
+      if (this.ui.settingsHandBtn) {
+        this.ui.settingsHandBtn.textContent = isLeft ? '왼손잡이' : '오른손잡이';
+        this.ui.settingsHandBtn.className = 'toggle-pill on';
+      }
+      if (this.ui.pauseHandBtn) {
+        this.ui.pauseHandBtn.textContent = isLeft
+          ? '🖐️ 조작 위치: 왼손잡이 (좌측 하단)'
+          : '🖐️ 조작 위치: 오른손잡이 (우측 하단)';
+      }
+      if (this.ui.tutorialToast) {
+        this.ui.tutorialToast.innerHTML = isLeft
+          ? '<span>🖐️ 왼쪽 하단 <b>JUMP</b>(2단) · <b>SLIDE</b>(꾹 유지)</span>'
+          : '<span>🖐️ 오른쪽 하단 <b>JUMP</b>(2단) · <b>SLIDE</b>(꾹 유지)</span>';
+      }
     }
 
     syncSoundButtons() {

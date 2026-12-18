@@ -2761,11 +2761,15 @@ button {
 /* 세로 인게임 HUD (2단 컴팩트) */
 .hud {
   padding: max(10px, env(safe-area-inset-top)) 10px 0 !important;
-  display: grid !important;
-  grid-template-columns: 1fr auto !important;
-  grid-template-rows: auto auto !important;
-  gap: 6px !important;
-  align-items: start !important;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  gap: 6px;
+  align-items: start;
+}
+
+.hud[hidden] {
+  display: none !important;
 }
 
 .hud-left {
@@ -2975,4 +2979,107 @@ button {
 
 .rank-meta {
   display: none;
+}
+
+
+/* ================================================================
+   무한의 계단 스타일 한 손 조작 (오른손잡이 / 왼손잡이) + 세로 전용 잠금
+   ================================================================ */
+.portrait-lock-overlay {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (pointer: coarse) {
+  .portrait-lock-overlay {
+    display: flex;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: linear-gradient(160deg, #1d2d3a 0%, #0e161f 100%);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .portrait-lock-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 22px 28px;
+    border-radius: 20px;
+    border: 3px solid #ffe066;
+    background: rgba(52, 29, 16, 0.94);
+    color: #fffaf0;
+    text-align: center;
+    font-family: var(--font-display);
+  }
+
+  .portrait-lock-icon {
+    font-size: 38px;
+  }
+
+  .portrait-lock-card strong {
+    font-size: 19px;
+    color: #ffe066;
+  }
+
+  .portrait-lock-card span {
+    font-size: 13px;
+    color: #f8e9cc;
+  }
+}
+
+.touch-controls {
+  padding: 0 16px max(22px, env(safe-area-inset-bottom)) !important;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.touch-controls[hidden] {
+  display: none !important;
+}
+
+.touch-controls.left-handed {
+  justify-content: flex-start;
+}
+
+.hand-cluster {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.touch-controls.left-handed .hand-cluster {
+  flex-direction: row-reverse;
+}
+
+.hand-cluster .ctrl-btn {
+  flex: none !important;
+  border-radius: 24px !important;
+}
+
+.hand-cluster .ctrl-slide {
+  width: 108px !important;
+  height: 84px !important;
+}
+
+.hand-cluster .ctrl-jump {
+  width: 126px !important;
+  height: 102px !important;
+}
+
+.hand-cluster .ctrl-main {
+  font-size: 18px !important;
+}
+
+.hand-cluster .ctrl-jump .ctrl-main {
+  font-size: 21px !important;
+}
+
+.hand-cluster .ctrl-sub {
+  font-size: 10px !important;
 }

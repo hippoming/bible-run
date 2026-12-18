@@ -18,6 +18,13 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <div class="portrait-lock-overlay" aria-live="polite">
+    <div class="portrait-lock-card">
+      <div class="portrait-lock-icon">📱</div>
+      <strong>세로 화면 전용 게임이에요!</strong>
+      <span>폰을 세로로 돌려서 한 손으로 편하게 달려보세요.</span>
+    </div>
+  </div>
   <div class="app-shell">
     <main class="game-stage" id="gameStage">
       <canvas id="gameCanvas" width="720" height="1280" aria-label="바이블런 게임 화면"></canvas>
@@ -114,20 +121,22 @@
         </div>
       </header>
 
-      <!-- 하단 쿠키런 스타일 터치/클릭 조작 버튼 -->
-      <div class="touch-controls" id="touchControls" hidden>
-        <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
-          <span class="ctrl-gloss" aria-hidden="true"></span>
-          <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
-          <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
-          <span class="ctrl-sub" id="jumpBtnSub">Space / ↑ (2단)</span>
-        </button>
-        <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
-          <span class="ctrl-gloss" aria-hidden="true"></span>
-          <span class="ctrl-icon" aria-hidden="true">▼</span>
-          <span class="ctrl-main">SLIDE</span>
-          <span class="ctrl-sub">↓ / Shift (유지)</span>
-        </button>
+      <!-- 하단 무한의 계단 스타일 한 손 조작 버튼 (오른손/왼손 전환 지원) -->
+      <div class="touch-controls right-handed" id="touchControls" hidden>
+        <div class="hand-cluster">
+          <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
+            <span class="ctrl-gloss" aria-hidden="true"></span>
+            <span class="ctrl-icon" aria-hidden="true">▼</span>
+            <span class="ctrl-main">SLIDE</span>
+            <span class="ctrl-sub">꾹 유지</span>
+          </button>
+          <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
+            <span class="ctrl-gloss" aria-hidden="true"></span>
+            <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
+            <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
+            <span class="ctrl-sub" id="jumpBtnSub">2단 점프</span>
+          </button>
+        </div>
       </div>
 
       <!-- ① 쿠키런 스타일 타이틀 스플래시 (터치하여 시작) -->
@@ -274,6 +283,9 @@
           <div class="pause-sound-row">
             <button class="secondary-btn btn-sm" id="pauseBgmToggleBtn" type="button">🎵 BGM 켜짐</button>
             <button class="secondary-btn btn-sm" id="pauseSfxToggleBtn" type="button">🔊 효과음 켜짐</button>
+          </div>
+          <div style="margin-bottom:10px;">
+            <button class="secondary-btn btn-sm" id="pauseHandBtn" type="button" style="width:100%;">🖐️ 조작 위치: 오른손잡이 (우측 하단)</button>
           </div>
           <div class="modal-actions">
             <button class="primary-btn" id="resumeBtn" type="button">
@@ -489,6 +501,14 @@
                 <span id="settingsAccountName">-</span>
               </div>
               <button class="secondary-btn btn-sm" id="settingsSwitchAccountBtn" type="button">계정 전환 / 로그아웃</button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <strong>🖐️ 조작 손 방향 (한 손 플레이)</strong>
+                <span>점프·슬라이드 버튼을 오른손/왼손 엄지에 맞게 배치</span>
+              </div>
+              <button class="toggle-pill on" id="settingsHandBtn" type="button">오른손잡이</button>
             </div>
 
             <div class="settings-row">
