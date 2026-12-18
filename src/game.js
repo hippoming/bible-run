@@ -2042,7 +2042,7 @@
         this.spawnRhythmEvent(ev, spawnX);
       }
 
-      // 2. 쿠키런 정석 배치: 평지는 바닥 1줄을 촘촘하게(따다다다!), 마디마다 왕젤리/왕달란트로 리듬 강조!
+      // 2. 쿠키런 정석 배치: 바닥 1줄 촘촘 + 위쪽 하늘엔 '안 먹어도 되지만 화면을 꽉 채우는' 보너스 왕젤리/천장 라인!
       const lineStep = beatSec * 0.34;
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
@@ -2050,22 +2050,24 @@
         const jx = CONFIG.playerX + (jt - r.songTime) * s.speed;
         if (jx < CONFIG.playerX + 80) continue;
 
+        const stepIdx = Math.round((jt - chart.offset) / lineStep);
+        const mod16 = ((stepIdx % 16) + 16) % 16;
+
+        // 하늘 보너스 젤리 무리 (매 16스텝마다 — 안 먹어도 달성률 감점 없음: counted=true!)
+        if (mod16 === 4) {
+          this.spawnSkyBonusCluster(jx, Math.floor(stepIdx / 16));
+        }
+
         // 장애물 바로 근처에는 자동 점프/슬라이드 아치가 있으므로 바닥 중복만 피함
         const nearObs = s.obstacles.some((o) => {
           const halfClear = o.kind === 'rock' ? 235 : o.kind === 'thorn' ? 165 : 145;
           return Math.abs((o.x + o.width * 0.5) - jx) < halfClear;
         });
         if (!nearObs) {
-          const stepIdx = Math.round((jt - chart.offset) / lineStep);
-          const mod16 = ((stepIdx % 16) + 16) % 16;
           let kind = 'manna';
           let jy = CONFIG.groundY - 72;
           if (mod16 === 8) {
-            kind = 'giantStar';
-            jy = CONFIG.groundY - 94;
-          } else if (mod16 === 15) {
-            kind = 'giantTalent';
-            jy = CONFIG.groundY - 92;
+            kind = 'starFruit';
           } else if (mod16 % 4 === 3) {
             kind = 'coin';
           }
@@ -2077,6 +2079,57 @@
             phase: stepIdx * 0.35,
             collected: false
           });
+        }
+      }
+    }
+
+    // 쿠키런 스샷 스타일: 꼭 안 먹어도 되지만(달성률 페널티 X) 하늘을 보물창고처럼 꽉 채우는 왕젤리·천장 보너스!
+    spawnSkyBonusCluster(startX, clusterIdx) {
+      const s = this.state;
+      const pattern = ((clusterIdx % 3) + 3) % 3;
+      const pushBonus = (x, y, kind, phase, colorIdx) => {
+        s.jellies.push({
+          x,
+          y,
+          kind,
+          colorIdx: colorIdx || 0,
+          phase: phase || 0,
+          collected: false,
+          counted: true // 보너스 젤리: 놓쳐도 스테이지 달성률 감점 없음!
+        });
+      };
+
+      if (pattern === 0) {
+        // 패턴 A: 왕 황금열매 2+2 + 위쪽 천장 2줄 금화/별열매 (쿠키런 스샷 1번 스타일!)
+        pushBonus(startX + 40, 320, 'giantStar', 0.1);
+        pushBonus(startX + 175, 320, 'giantStar', 0.5);
+        pushBonus(startX + 360, 320, 'giantStar', 0.9);
+        pushBonus(startX + 495, 320, 'giantStar', 1.3);
+        for (let i = 0; i < 8; i++) {
+          const x = startX + 10 + i * 74;
+          pushBonus(x, 148, i % 2 === 0 ? 'coin' : 'starFruit', i * 0.3);
+          pushBonus(x + 36, 212, 'manna', i * 0.3 + 0.5, 1);
+        }
+      } else if (pattern === 1) {
+        // 패턴 B: 왕 황금열매 W자 4연타 + 하단 금화 쌍 (쿠키런 스샷 2번 스타일!)
+        pushBonus(startX + 30, 290, 'giantStar', 0.2);
+        pushBonus(startX + 175, 168, 'giantStar', 0.6);
+        pushBonus(startX + 320, 285, 'giantStar', 1.0);
+        pushBonus(startX + 465, 168, 'giantStar', 1.4);
+        pushBonus(startX + 20, 385, 'coin', 0.3);
+        pushBonus(startX + 76, 385, 'coin', 0.5);
+        pushBonus(startX + 440, 385, 'coin', 0.7);
+        pushBonus(startX + 496, 385, 'coin', 0.9);
+      } else {
+        // 패턴 C: 왕 달란트 2개 + 상단 2연타 금화·열매 쌍 (쿠키런 스샷 3번 스타일!)
+        pushBonus(startX + 110, 220, 'giantTalent', 0.2);
+        pushBonus(startX + 420, 210, 'giantTalent', 0.8);
+        for (let g = 0; g < 3; g++) {
+          const bx = startX + 18 + g * 180;
+          pushBonus(bx, 155, 'coin', g * 0.4);
+          pushBonus(bx + 54, 155, 'coin', g * 0.4 + 0.2);
+          pushBonus(bx, 220, 'starFruit', g * 0.4 + 0.4);
+          pushBonus(bx + 54, 220, 'starFruit', g * 0.4 + 0.6);
         }
       }
     }
