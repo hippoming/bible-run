@@ -74,15 +74,15 @@
       });
 
       this.stars = Array.from({ length: 48 }, (_, i) => ({
-        x: (i * 197) % 1280,
-        y: 28 + ((i * 83) % 340),
+        x: (i * 197) % this.width,
+        y: 28 + ((i * 83) % Math.max(240, this.groundY - 260)),
         size: 2.2 + (i % 4) * 1.4,
         phase: i * 0.7
       }));
 
       this.fgMotes = Array.from({ length: 14 }, (_, i) => ({
-        x: (i * 233) % 1280,
-        y: 110 + ((i * 137) % 450),
+        x: (i * 233) % this.width,
+        y: 140 + ((i * 137) % Math.max(300, this.groundY - 180)),
         r: 2.4 + (i % 3) * 1.5,
         phase: i * 1.1
       }));
@@ -116,12 +116,14 @@
       return Boolean(img && img.complete && img.naturalWidth > 0);
     }
 
-    drawSeamlessLayer(ctx, img, scrollPx, yOffset) {
-      const w = this.width;
-      const h = this.height;
-      const shift = ((scrollPx % w) + w) % w;
-      ctx.drawImage(img, -shift, yOffset, w, h);
-      ctx.drawImage(img, w - shift, yOffset, w, h);
+    drawSeamlessLayer(ctx, img, scrollPx, yOffset, targetH) {
+      const h = targetH || this.height;
+      const ratio = img && img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 16 / 9;
+      const tileW = Math.max(this.width, Math.round(h * ratio));
+      const shift = ((scrollPx % tileW) + tileW) % tileW;
+      for (let x = -shift; x < this.width; x += tileW) {
+        ctx.drawImage(img, x, yOffset, tileW, h);
+      }
     }
 
     render(state) {
@@ -162,13 +164,16 @@
       const scroll = state.worldScroll;
       const chapterId = state.stageMeta && state.stageMeta.chapter ? state.stageMeta.chapter.id : null;
 
-      // 챕터 전용 커스텀 PNG가 준비돼 있으면 최우선 사용
+      // 챕터 전용 커스텀 PNG가 준비돼 있으면 최우선 사용 (세로 비율에서도 원본 비율 유지!)
       const customFar = chapterId && this.isReady(`${chapterId}_far`) ? `${chapterId}_far` : null;
       const customMid = chapterId && this.isReady(`${chapterId}_mid`) ? `${chapterId}_mid` : null;
+      const farH = Math.max(this.groundY + 80, 720);
+      const midH = 720;
+      const midY = this.groundY - 560;
       if (customFar) {
-        this.drawSeamlessLayer(ctx, this.images[customFar], scroll * 0.1, 0);
+        this.drawSeamlessLayer(ctx, this.images[customFar], scroll * 0.1, 0, farH);
         if (customMid) {
-          this.drawSeamlessLayer(ctx, this.images[customMid], scroll * 0.34, 24);
+          this.drawSeamlessLayer(ctx, this.images[customMid], scroll * 0.34, midY, midH);
         }
         return;
       }
@@ -176,7 +181,7 @@
       if (stage === 0) {
         // 1장: 나노바나나3 푸른 초장(에덴) 3단 패럴랙스
         if (this.isReady('eden_far')) {
-          this.drawSeamlessLayer(ctx, this.images.eden_far, scroll * 0.1, 0);
+          this.drawSeamlessLayer(ctx, this.images.eden_far, scroll * 0.1, 0, farH);
         } else {
           const sky = ctx.createLinearGradient(0, 0, 0, this.height);
           sky.addColorStop(0, '#36b5f5');
@@ -186,7 +191,7 @@
         }
 
         if (this.isReady('eden_mid')) {
-          this.drawSeamlessLayer(ctx, this.images.eden_mid, scroll * 0.34, 24);
+          this.drawSeamlessLayer(ctx, this.images.eden_mid, scroll * 0.34, midY, midH);
         }
       } else if (stage === 1) {
         // 2장: 엘라 골짜기 (노을 협곡 · 진영 깃발 · 시냇가 테마)
@@ -524,10 +529,16 @@
         ctx.rect(seg.start, groundY - 52, segW, groundH + 64);
         ctx.clip();
 
-        if (customGroundKey) {
-          this.drawSeamlessLayer(ctx, this.images[customGroundKey], state.worldScroll, edenGroundYOffset);
-        } else if (useEdenPng) {
-          this.drawSeamlessLayer(ctx, this.images.eden_ground, state.worldScroll, edenGroundYOffset);
+        if (customGroundKey || useEdenPng) {
+          // 세로 화면 하단(컨트롤 영역)까지 따뜻한 대지 그라데이션으로 자연스럽게 연장
+          const soilGrad = ctx.createLinearGradient(0, groundY + 60, 0, this.height);
+          soilGrad.addColorStop(0, '#7c4a26');
+          soilGrad.addColorStop(0.55, '#593218');
+          soilGrad.addColorStop(1, '#3b200e');
+          ctx.fillStyle = soilGrad;
+          ctx.fillRect(seg.start, groundY + 20, segW, this.height - groundY);
+          const gImg = customGroundKey ? this.images[customGroundKey] : this.images.eden_ground;
+          this.drawSeamlessLayer(ctx, gImg, state.worldScroll, edenGroundYOffset, 720);
         } else {
           this.drawFallbackGround(ctx, seg, stage, state.worldScroll);
         }

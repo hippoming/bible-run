@@ -48,6 +48,16 @@
   -webkit-touch-callout: none;
 }
 
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   margin: 0;
@@ -2587,4 +2597,382 @@ button {
   .lobby-quick-rank { padding: 6px 12px; }
   .lobby-quick-rank strong { font-size: 13px; }
   .tutorial-toast { bottom: 96px; font-size: 13px; padding: 7px 14px; }
+}
+
+
+/* ================================================================
+   9:16 세로 모바일 웹앱 전용 레이아웃 (양옆 잘림 0% · 풀스크린 최적화)
+   ================================================================ */
+.app-shell {
+  padding: 10px;
+}
+
+.game-stage {
+  height: min(100dvh - 20px, 900px);
+  width: min(100vw - 20px, calc(min(100dvh - 20px, 900px) * 9 / 16));
+  max-width: 520px;
+  aspect-ratio: 9 / 16;
+  border-radius: 26px;
+}
+
+@media (max-width: 600px) {
+  .app-shell {
+    padding: 0;
+  }
+  .game-stage {
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    aspect-ratio: auto;
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+  }
+}
+
+/* 세로 타이틀 스플래시 */
+.splash-title .title-main {
+  font-size: clamp(48px, 13vw, 72px);
+}
+.splash-tagline {
+  font-size: clamp(15px, 4.2vw, 19px);
+}
+.splash-touch-pill {
+  padding: 14px 24px;
+  font-size: clamp(15px, 4.2vw, 19px);
+  max-width: 92%;
+}
+
+/* 세로 쿠키런 메인 로비 */
+.lobby-overlay {
+  padding: max(12px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom));
+  gap: 10px;
+}
+
+.lobby-topbar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.lobby-profile-pill {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 5px 12px 5px 5px;
+}
+
+.lobby-profile-avatar {
+  width: 38px;
+  height: 38px;
+}
+
+.lobby-profile-text strong {
+  font-size: 15px;
+}
+
+.lobby-resources {
+  width: 100%;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.res-pill {
+  flex: 1;
+  justify-content: center;
+  padding: 5px 8px;
+  font-size: 13px;
+  gap: 4px;
+}
+
+.res-pill .res-icon {
+  font-size: 14px;
+}
+
+.lobby-icon-btn {
+  width: 38px;
+  height: 38px;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.lobby-center-stage {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+  padding: 4px 0 8px;
+}
+
+.lobby-quick-rank {
+  align-self: flex-end;
+  max-width: 100%;
+  padding: 8px 13px;
+}
+
+.lobby-hero-showcase {
+  margin-left: 8px;
+  margin-bottom: 6px;
+}
+
+.lobby-bottombar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.lobby-play-cluster {
+  order: -1;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.lobby-stage-pill {
+  text-align: center;
+  font-size: 13px;
+}
+
+.lobby-play-btn {
+  width: 100%;
+  min-width: 0;
+  padding: 15px 20px;
+  font-size: 21px;
+}
+
+.lobby-menu-dock {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.dock-btn {
+  width: 100%;
+  height: 68px;
+  border-radius: 16px;
+}
+
+.dock-ico {
+  font-size: 22px;
+}
+
+.dock-txt {
+  font-size: 12px;
+}
+
+/* 세로 인게임 HUD (2단 컴팩트) */
+.hud {
+  padding: max(10px, env(safe-area-inset-top)) 10px 0 !important;
+  display: grid !important;
+  grid-template-columns: 1fr auto !important;
+  grid-template-rows: auto auto !important;
+  gap: 6px !important;
+  align-items: start !important;
+}
+
+.hud-left {
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+  min-width: 0;
+  gap: 5px;
+}
+
+.hp-panel {
+  width: 100%;
+  max-width: 240px;
+}
+
+.hp-portrait {
+  width: 36px;
+  height: 36px;
+}
+
+.hp-bar-track {
+  height: 22px;
+}
+
+.hp-bar-text {
+  font-size: 11px;
+}
+
+.hud-chips {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hud-chip {
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.hud-right {
+  grid-column: 2 / 3;
+  grid-row: 1 / 2;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.hud-buttons {
+  gap: 5px;
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 15px;
+}
+
+.hud-center {
+  grid-column: 1 / 3;
+  grid-row: 2 / 3;
+  width: 100%;
+  gap: 4px;
+}
+
+.score-box {
+  padding: 3px 14px;
+}
+
+.score-label {
+  font-size: 10px;
+}
+
+.score-value {
+  font-size: 20px;
+}
+
+.stage-progress-wrap {
+  width: 100%;
+  max-width: 260px;
+}
+
+.grace-slots {
+  gap: 3px;
+}
+
+.grace-slot {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.buff-list {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  max-width: 140px;
+}
+
+.buff-pill {
+  font-size: 10px;
+  padding: 2px 6px;
+}
+
+/* 세로 하단 조작 버튼 (달리는 길 아래 땅 영역에 깔끔 배치) */
+.touch-controls {
+  padding: 0 14px max(22px, env(safe-area-inset-bottom)) !important;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.ctrl-btn {
+  flex: 1;
+  min-width: 0 !important;
+  height: 92px !important;
+  border-radius: 22px;
+}
+
+.ctrl-main {
+  font-size: 20px;
+}
+
+.ctrl-sub {
+  font-size: 11px;
+}
+
+.tutorial-toast {
+  bottom: 132px;
+  font-size: 13px;
+  padding: 8px 14px;
+  max-width: 92%;
+  white-space: normal;
+  text-align: center;
+}
+
+/* 세로 모달 (로그인 · 스테이지 · 만나/펫 · 랭킹 · 설정 · 결과 · 컷신) */
+.overlay {
+  padding: 12px;
+}
+
+.card.modal-card,
+.login-card,
+.stage-select-card,
+.closet-card,
+.result-card,
+.settings-card {
+  width: 100% !important;
+  max-width: 100% !important;
+  max-height: 88dvh !important;
+  overflow-y: auto;
+  padding: 16px 14px !important;
+}
+
+.modal-header-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.modal-header-right {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.stage-grid,
+.skin-grid {
+  grid-template-columns: 1fr !important;
+  gap: 8px;
+}
+
+.result-top {
+  gap: 10px;
+}
+
+.tired-sprite {
+  width: 68px;
+  height: 68px;
+}
+
+.result-grid {
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 6px;
+}
+
+.result-actions {
+  grid-template-columns: 1fr !important;
+}
+
+.cutscene-box {
+  flex-direction: column;
+  text-align: center;
+  width: 100%;
+  padding: 14px;
+}
+
+.settings-row {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.settings-row > button,
+.settings-btn-group {
+  align-self: flex-end;
+}
+
+.rank-row {
+  grid-template-columns: 40px 1fr auto;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.rank-meta {
+  display: none;
 }
