@@ -5,7 +5,7 @@
     width: 1280,
     height: 720,
     groundY: 585,
-    playerX: 215,
+    playerX: 245,
     playerWidth: 88,
     standHeight: 150,
     slideHeight: 78,
@@ -2042,10 +2042,11 @@
         this.spawnRhythmEvent(ev, spawnX);
       }
 
-      // 2. 쿠키런 스타일 풍성한 젤리 라인 (2줄 웨이브 + 다이아몬드 뭉치 + 왕열매/왕달란트!)
+      // 2. 쿠키런 정석 배치: 평지는 바닥 1줄을 촘촘하게(따다다다!), 마디마다 왕젤리/왕달란트로 리듬 강조!
+      const lineStep = beatSec * 0.34;
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
-        r.nextBeatJelly += halfBeat;
+        r.nextBeatJelly += lineStep;
         const jx = CONFIG.playerX + (jt - r.songTime) * s.speed;
         if (jx < CONFIG.playerX + 80) continue;
 
@@ -2055,37 +2056,27 @@
           return Math.abs((o.x + o.width * 0.5) - jx) < halfClear;
         });
         if (!nearObs) {
-          const beatIdx = Math.round((jt - chart.offset) / halfBeat);
-          const barPos = ((beatIdx % 16) + 16) % 16;
-
-          if (barPos === 12) {
-            // 쿠키런식 다이아몬드 젤리 뭉치 (중앙 왕달란트 + 상하좌우 음표/열매!)
-            const cy = CONFIG.groundY - 138;
-            s.jellies.push({ x: jx, y: cy, kind: 'giantTalent', phase: beatIdx * 0.3, collected: false });
-            s.jellies.push({ x: jx, y: cy - 72, kind: 'starFruit', phase: beatIdx * 0.3 + 0.4, collected: false });
-            s.jellies.push({ x: jx, y: cy + 72, kind: 'manna', phase: beatIdx * 0.3 + 0.8, collected: false });
-            s.jellies.push({ x: jx - 62, y: cy, kind: 'manna', phase: beatIdx * 0.3 + 1.2, collected: false });
-            s.jellies.push({ x: jx + 62, y: cy, kind: 'manna', phase: beatIdx * 0.3 + 1.6, collected: false });
-          } else {
-            const isCoin = beatIdx % 8 === 7;
-            s.jellies.push({
-              x: jx,
-              y: CONFIG.groundY - 68,
-              kind: isCoin ? 'coin' : 'manna',
-              phase: beatIdx * 0.4,
-              collected: false
-            });
-            // 짝수 구간에는 위쪽 2단 라인도 채워서 화면이 꽉 차 보이게!
-            if (barPos >= 2 && barPos <= 6 && barPos % 2 === 0) {
-              s.jellies.push({
-                x: jx,
-                y: CONFIG.groundY - 152,
-                kind: barPos === 4 ? 'giantStar' : 'starFruit',
-                phase: beatIdx * 0.4 + 0.6,
-                collected: false
-              });
-            }
+          const stepIdx = Math.round((jt - chart.offset) / lineStep);
+          const mod16 = ((stepIdx % 16) + 16) % 16;
+          let kind = 'manna';
+          let jy = CONFIG.groundY - 72;
+          if (mod16 === 8) {
+            kind = 'giantStar';
+            jy = CONFIG.groundY - 94;
+          } else if (mod16 === 15) {
+            kind = 'giantTalent';
+            jy = CONFIG.groundY - 92;
+          } else if (mod16 % 4 === 3) {
+            kind = 'coin';
           }
+          s.jellies.push({
+            x: jx,
+            y: jy,
+            kind,
+            colorIdx: Math.floor(stepIdx / 4) % 3,
+            phase: stepIdx * 0.35,
+            collected: false
+          });
         }
       }
     }
@@ -2123,6 +2114,7 @@
             x: jx,
             y: jy,
             kind: idx === 3 ? 'giantStar' : (idx === 2 || idx === 4 ? 'starFruit' : 'manna'),
+            colorIdx: 1,
             phase: idx * 0.45,
             collected: false
           });

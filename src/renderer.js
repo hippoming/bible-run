@@ -91,12 +91,157 @@
     }
 
     loadAssets(map) {
+      this.processedCache = this.processedCache || {};
       Object.entries(map).forEach(([key, src]) => {
         if (!src) return;
         const img = new Image();
         img.src = src;
         this.images[key] = img;
       });
+    }
+
+    // 모바일 렉 0%: 배경 원경/중경을 로드 후 1회만 채도 낮추고 부드럽게 블러 캐싱
+    getSoftBgCanvas(key, isMid) {
+      this.processedCache = this.processedCache || {};
+      const cacheKey = `softbg_${key}`;
+      if (this.processedCache[cacheKey]) return this.processedCache[cacheKey];
+      const img = this.images[key];
+      if (!img || !img.complete || img.naturalWidth <= 0) return null;
+      if (typeof document === 'undefined') return img;
+
+      const w = Math.min(1280, img.naturalWidth);
+      const h = Math.round(w * (img.naturalHeight / img.naturalWidth));
+      // 1단계: 0.42x 다운샘플링으로 자연스러운 저비용 블러
+      const small = document.createElement('canvas');
+      small.width = Math.max(64, Math.round(w * 0.42));
+      small.height = Math.max(64, Math.round(h * 0.42));
+      const sctx = small.getContext('2d');
+      sctx.imageSmoothingEnabled = true;
+      sctx.drawImage(img, 0, 0, small.width, small.height);
+
+      // 2단계: 원래 크기로 업샘플링 + 채도/대비를 누르는 대기 베일 오버레이
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const octx = out.getContext('2d');
+      octx.imageSmoothingEnabled = true;
+      if (typeof octx.filter === 'string') {
+        octx.filter = isMid ? 'saturate(0.62) brightness(0.92)' : 'saturate(0.68) brightness(0.95)';
+      }
+      octx.drawImage(small, 0, 0, w, h);
+      if (typeof octx.filter === 'string') octx.filter = 'none';
+      // Safari 등 filter 미지원 환경까지 확실히 채도/대비 눌러주는 소프트 대기막
+      octx.fillStyle = isMid ? 'rgba(28, 44, 58, 0.22)' : 'rgba(26, 46, 66, 0.16)';
+      octx.fillRect(0, 0, w, h);
+
+      out.naturalWidth = w;
+      out.naturalHeight = h;
+      this.processedCache[cacheKey] = out;
+      return out;
+    }
+
+    // 1회성 굵은 진갈색 외곽선 캐시 (캐릭터/아이템이 배경에서 팝! 튀어나오게)
+    getOutlinedSprite(key, strokeColor, thickness) {
+      this.processedCache = this.processedCache || {};
+      const cacheKey = `outline_${key}_${strokeColor}_${thickness}`;
+      if (this.processedCache[cacheKey]) return this.processedCache[cacheKey];
+      const img = this.images[key];
+      if (!img || !img.complete || img.naturalWidth <= 0) return null;
+      if (typeof document === 'undefined') return img;
+
+      const pad = Math.ceil(thickness) + 2;
+      const w = img.naturalWidth + pad * 2;
+      const h = img.naturalHeight + pad * 2;
+
+      // 실루엣 마스크
+      const mask = document.createElement('canvas');
+      mask.width = img.naturalWidth;
+      mask.height = img.naturalHeight;
+      const mctx = mask.getContext('2d');
+      mctx.drawImage(img, 0, 0);
+      mctx.globalCompositeOperation = 'source-in';
+      mctx.fillStyle = strokeColor;
+      mctx.fillRect(0, 0, mask.width, mask.height);
+
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const octx = out.getContext('2d');
+      // 8방향 오프셋으로 매끈하고 굵은 외곽선
+      const dirs = [
+        [-1, 0], [1, 0], [0, -1], [0, 1],
+        [-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]
+      ];
+      dirs.forEach(([dx, dy]) => {
+        octx.drawImage(mask, pad + dx * thickness, pad + dy * thickness);
+      });
+      octx.drawImage(img, pad, pad);
+
+      out.naturalWidth = w;
+      out.naturalHeight = h;
+      this.processedCache[cacheKey] = out;
+      return out;
+    }
+
+    // 하늘색 음표를 배경에서 100% 튀는 웜톤(주황/분홍/황금) + 굵은 진갈색 테두리로 1회 캐싱
+    getWarmNoteSprite(variantIndex) {
+      this.processedCache = this.processedCache || {};
+      const palette = ['#ff7a2f', '#ff548e', '#ffbe0b'];
+      const v = ((variantIndex % palette.length) + palette.length) % palette.length;
+      const cacheKey = `warm_note_${v}`;
+      if (this.processedCache[cacheKey]) return this.processedCache[cacheKey];
+      const img = this.images.item_praise_note;
+      if (!img || !img.complete || img.naturalWidth <= 0) return null;
+      if (typeof document === 'undefined') return img;
+
+      const thickness = 5;
+      const pad = thickness + 2;
+      const w = img.naturalWidth + pad * 2;
+      const h = img.naturalHeight + pad * 2;
+
+      // 1) 웜톤 채색 음표
+      const tinted = document.createElement('canvas');
+      tinted.width = img.naturalWidth;
+      tinted.height = img.naturalHeight;
+      const tctx = tinted.getContext('2d');
+      tctx.drawImage(img, 0, 0);
+      tctx.globalCompositeOperation = 'source-atop';
+      tctx.fillStyle = palette[v];
+      tctx.globalAlpha = 0.72;
+      tctx.fillRect(0, 0, tinted.width, tinted.height);
+      // 젤리 광택감
+      tctx.globalAlpha = 0.28;
+      tctx.fillStyle = '#fff9db';
+      tctx.fillRect(0, 0, tinted.width, tinted.height * 0.42);
+      tctx.globalAlpha = 1;
+
+      // 2) 진갈색 실루엣 외곽선
+      const mask = document.createElement('canvas');
+      mask.width = img.naturalWidth;
+      mask.height = img.naturalHeight;
+      const mctx = mask.getContext('2d');
+      mctx.drawImage(img, 0, 0);
+      mctx.globalCompositeOperation = 'source-in';
+      mctx.fillStyle = '#3a1604';
+      mctx.fillRect(0, 0, mask.width, mask.height);
+
+      const out = document.createElement('canvas');
+      out.width = w;
+      out.height = h;
+      const octx = out.getContext('2d');
+      const dirs = [
+        [-1, 0], [1, 0], [0, -1], [0, 1],
+        [-0.72, -0.72], [0.72, -0.72], [-0.72, 0.72], [0.72, 0.72]
+      ];
+      dirs.forEach(([dx, dy]) => {
+        octx.drawImage(mask, pad + dx * thickness, pad + dy * thickness);
+      });
+      octx.drawImage(tinted, pad, pad);
+
+      out.naturalWidth = w;
+      out.naturalHeight = h;
+      this.processedCache[cacheKey] = out;
+      return out;
     }
 
     // 챕터별 커스텀 3레이어 배경 등록 (이미지 파일이 없으면 자동으로 테마 배경 폴백)
@@ -173,27 +318,31 @@
       const midH = 720;
       const midY = this.groundY - 560;
       if (customFar) {
-        this.drawSeamlessLayer(ctx, this.images[customFar], scroll * 0.1, 0, farH);
+        const farImg = this.getSoftBgCanvas(customFar, false) || this.images[customFar];
+        this.drawSeamlessLayer(ctx, farImg, scroll * 0.1, 0, farH);
         if (customMid) {
-          this.drawSeamlessLayer(ctx, this.images[customMid], scroll * 0.34, midY, midH);
+          const midImg = this.getSoftBgCanvas(customMid, true) || this.images[customMid];
+          this.drawSeamlessLayer(ctx, midImg, scroll * 0.34, midY, midH);
         }
         return;
       }
 
       if (stage === 0) {
-        // 1장: 나노바나나3 푸른 초장(에덴) 3단 패럴랙스
+        // 1장: 나노바나나3 푸른 초장(에덴) — 원경·중경은 부드럽게 누르고, 땅만 선명하게!
         if (this.isReady('eden_far')) {
-          this.drawSeamlessLayer(ctx, this.images.eden_far, scroll * 0.1, 0, farH);
+          const farImg = this.getSoftBgCanvas('eden_far', false) || this.images.eden_far;
+          this.drawSeamlessLayer(ctx, farImg, scroll * 0.1, 0, farH);
         } else {
           const sky = ctx.createLinearGradient(0, 0, 0, this.height);
-          sky.addColorStop(0, '#36b5f5');
-          sky.addColorStop(1, '#fff6cf');
+          sky.addColorStop(0, '#4c8fb8');
+          sky.addColorStop(1, '#dce8e0');
           ctx.fillStyle = sky;
           ctx.fillRect(0, 0, this.width, this.height);
         }
 
         if (this.isReady('eden_mid')) {
-          this.drawSeamlessLayer(ctx, this.images.eden_mid, scroll * 0.34, midY, midH);
+          const midImg = this.getSoftBgCanvas('eden_mid', true) || this.images.eden_mid;
+          this.drawSeamlessLayer(ctx, midImg, scroll * 0.34, midY, midH);
         }
       } else if (stage === 1) {
         // 2장: 엘라 골짜기 (노을 협곡 · 진영 깃발 · 시냇가 테마)
@@ -862,7 +1011,7 @@
         ctx.translate(j.x, j.y + bob);
 
         if (j.kind === 'manna') {
-          this.drawManna(ctx, t);
+          this.drawManna(ctx, t, j.colorIdx || 0);
         } else if (j.kind === 'starFruit') {
           this.drawStarFruit(ctx, '#ffe066', '#f59f00', 1.12, t + j.phase, false);
         } else if (j.kind === 'rainbowFruit') {
@@ -885,13 +1034,13 @@
       });
     }
 
-    drawManna(ctx, t) {
+    drawManna(ctx, t, colorIdx) {
       if (this.isReady('item_praise_note')) {
-        const img = this.images.item_praise_note;
+        const img = this.getWarmNoteSprite(colorIdx || 0) || this.images.item_praise_note;
         const time = Number(t) || 0;
         const beatPhase = ((time - 0.07) * (110 / 60)) % 1;
         const beatPulse = 1 + Math.pow(Math.max(0, 1 - Math.abs(beatPhase)), 4) * 0.1;
-        const drawH = 60 * beatPulse;
+        const drawH = 66 * beatPulse;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         return;
@@ -929,8 +1078,8 @@
       ctx.scale(scale, scale);
 
       if (this.isReady('item_fruit_light')) {
-        const img = this.images.item_fruit_light;
-        const drawH = isRainbow ? 74 : 64;
+        const img = this.getOutlinedSprite('item_fruit_light', '#3a1604', 4) || this.images.item_fruit_light;
+        const drawH = isRainbow ? 78 : 68;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         return;
@@ -1060,8 +1209,8 @@
       ctx.scale(spin, 1);
 
       if (this.isReady('item_talent')) {
-        const img = this.images.item_talent;
-        const size = 58;
+        const img = this.getOutlinedSprite('item_talent', '#3a1604', 4) || this.images.item_talent;
+        const size = 62;
         ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
         return;
       }
@@ -1305,10 +1454,10 @@
         spriteKey = runFrames[frameIdx];
       }
 
-      // 달리기: 상체는 똑바로 유지하고, 4컷 실제 다리 교차 스프라이트에 아주 가벼운 리듬 바운스만!
+      // 달리기: 4컷 다리 교차 + 역동적인 앞기울기(4.5°)와 탄성 바운스!
       const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && state.mode !== 'dying' && p.hurtExpressionTime <= 0;
       const runPhase = state.time * 24;
-      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 4 : 0;
+      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 7 : 0;
 
       ctx.translate(cx, p.y - runBounce);
 
@@ -1328,6 +1477,9 @@
         ctx.translate(0, -baseDrawH * 0.5);
         ctx.rotate(p.spinAngle);
         ctx.translate(0, baseDrawH * 0.5);
+      } else if (isRunning) {
+        // 달릴 때 살짝 앞으로 기울어지는 쿠키런식 속도감!
+        ctx.rotate(0.075 + Math.sin(runPhase) * 0.025);
       }
 
       // 슬라이드 속도 바람선
@@ -1345,9 +1497,9 @@
         }
       }
 
-      // 소년 다윗 10프레임 스프라이트 렌더링
+      // 소년 다윗 10프레임 스프라이트 + 굵은 진갈색 외곽선으로 배경과 완벽 분리!
       if (this.isReady(spriteKey)) {
-        const img = this.images[spriteKey];
+        const img = this.getOutlinedSprite(spriteKey, '#2b1204', 4) || this.images[spriteKey];
         const aspect = img.naturalWidth / img.naturalHeight;
         const drawH = baseDrawH;
         const drawW = drawH * aspect;
