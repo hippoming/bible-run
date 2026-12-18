@@ -13,8 +13,8 @@
     fallGravityMultiplier: 1.36,
     jumpVelocity: -1190,
     doubleJumpVelocity: -1120,
-    baseSpeed: 505,
-    maxSpeed: 760,
+    baseSpeed: 625,
+    maxSpeed: 890,
     maxHp: 100,
     hpDrainPerSec: 3.1,
     obstacleDamage: 18,
@@ -2043,7 +2043,7 @@
       }
 
       // 2. 쿠키런 정석 배치: 바닥 1줄 촘촘 + 위쪽 하늘엔 '안 먹어도 되지만 화면을 꽉 채우는' 보너스 왕젤리/천장 라인!
-      const lineStep = beatSec * 0.34;
+      const lineStep = beatSec * 0.28;
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
         r.nextBeatJelly += lineStep;

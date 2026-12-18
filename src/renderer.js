@@ -322,7 +322,7 @@
         this.drawSeamlessLayer(ctx, farImg, scroll * 0.1, 0, farH);
         if (customMid) {
           const midImg = this.getSoftBgCanvas(customMid, true) || this.images[customMid];
-          this.drawSeamlessLayer(ctx, midImg, scroll * 0.34, midY, midH);
+          this.drawSeamlessLayer(ctx, midImg, scroll * 0.42, midY, midH);
         }
         return;
       }
@@ -342,7 +342,7 @@
 
         if (this.isReady('eden_mid')) {
           const midImg = this.getSoftBgCanvas('eden_mid', true) || this.images.eden_mid;
-          this.drawSeamlessLayer(ctx, midImg, scroll * 0.34, midY, midH);
+          this.drawSeamlessLayer(ctx, midImg, scroll * 0.42, midY, midH);
         }
       } else if (stage === 1) {
         // 2장: 엘라 골짜기 (노을 협곡 · 진영 깃발 · 시냇가 테마)
@@ -1450,13 +1450,13 @@
         spriteKey = p.jumpsUsed >= 2 ? 'david_doublejump' : 'david_jump';
       } else {
         const runFrames = ['david_run1', 'david_run2', 'david_run3', 'david_run4'];
-        const frameIdx = Math.floor(state.time * 12) % runFrames.length;
+        const frameIdx = Math.floor(state.time * 16) % runFrames.length;
         spriteKey = runFrames[frameIdx];
       }
 
-      // 달리기: 4컷 다리 교차 + 역동적인 앞기울기(4.5°)와 탄성 바운스!
+      // 달리기: 4컷 다리 교차 + 역동적인 앞기울기(6°)와 경쾌한 질주 바운스!
       const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && state.mode !== 'dying' && p.hurtExpressionTime <= 0;
-      const runPhase = state.time * 24;
+      const runPhase = state.time * 28;
       const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 7 : 0;
 
       ctx.translate(cx, p.y - runBounce);
@@ -1479,7 +1479,7 @@
         ctx.translate(0, baseDrawH * 0.5);
       } else if (isRunning) {
         // 달릴 때 살짝 앞으로 기울어지는 쿠키런식 속도감!
-        ctx.rotate(0.075 + Math.sin(runPhase) * 0.025);
+        ctx.rotate(0.105 + Math.sin(runPhase) * 0.028);
       }
 
       // 슬라이드 속도 바람선
@@ -1699,17 +1699,28 @@
     }
 
     drawSpeedLines(ctx, state) {
-      if (state.wingsTime <= 0 && state.graceTime <= 0) return;
+      if (state.mode !== 'playing') return;
+      const isBoost = state.wingsTime > 0 || state.graceTime > 0;
       ctx.save();
-      ctx.strokeStyle = state.wingsTime > 0 ? 'rgba(255, 245, 175, 0.55)' : 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = state.wingsTime > 0
+        ? 'rgba(255, 245, 175, 0.58)'
+        : state.graceTime > 0
+          ? 'rgba(255, 255, 255, 0.48)'
+          : 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = isBoost ? 4 : 2.2;
       ctx.lineCap = 'round';
-      for (let i = 0; i < 10; i++) {
-        const y = 60 + i * 64 + Math.sin(state.time * 12 + i) * 14;
-        const x = ((1400 - (state.time * 1800 + i * 240)) % 1500 + 1500) % 1500 - 100;
+      const count = isBoost ? 10 : 5;
+      const len = isBoost ? 165 : 95;
+      const spd = isBoost ? 1900 : 1250;
+      const spanW = this.width + 260;
+      for (let i = 0; i < count; i++) {
+        const y = isBoost
+          ? (60 + i * 64 + Math.sin(state.time * 12 + i) * 14)
+          : (110 + i * 95 + Math.sin(state.time * 7 + i * 1.7) * 18);
+        const x = ((spanW - (state.time * spd + i * 310)) % spanW + spanW) % spanW - 120;
         ctx.beginPath();
         ctx.moveTo(x, y);
-        ctx.lineTo(x + 150, y);
+        ctx.lineTo(x + len, y);
         ctx.stroke();
       }
       ctx.restore();
