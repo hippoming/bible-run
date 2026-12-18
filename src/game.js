@@ -2042,8 +2042,8 @@
         this.spawnRhythmEvent(ev, spawnX);
       }
 
-      // 2. 쿠키런 정석 배치: 바닥 1줄 촘촘 + 위쪽 하늘엔 '안 먹어도 되지만 화면을 꽉 채우는' 보너스 왕젤리/천장 라인!
-      const lineStep = beatSec * 0.28;
+      // 2. 내 동선에 딱 맞는 깔끔한 바닥 1줄 + 장애물 없는 평지엔 선택 점프 아치 (겹침 0% 보장!)
+      const lineStep = beatSec * 0.32;
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
         r.nextBeatJelly += lineStep;
@@ -2053,91 +2053,102 @@
         const stepIdx = Math.round((jt - chart.offset) / lineStep);
         const mod16 = ((stepIdx % 16) + 16) % 16;
 
-        // 하늘 보너스 젤리 무리 (매 16스텝마다 — 안 먹어도 달성률 감점 없음: counted=true!)
-        if (mod16 === 4) {
-          this.spawnSkyBonusCluster(jx, Math.floor(stepIdx / 16));
-        }
-
-        // 장애물 바로 근처에는 자동 점프/슬라이드 아치가 있으므로 바닥 중복만 피함
+        // 장애물 근처에는 점프/슬라이드 아치가 있으므로 바닥 줄과 겹치지 않게 비움
         const nearObs = s.obstacles.some((o) => {
-          const halfClear = o.kind === 'rock' ? 235 : o.kind === 'thorn' ? 165 : 145;
+          const halfClear = o.kind === 'rock' ? 275 : o.kind === 'thorn' ? 210 : 185;
           return Math.abs((o.x + o.width * 0.5) - jx) < halfClear;
         });
+
         if (!nearObs) {
           let kind = 'manna';
-          let jy = CONFIG.groundY - 72;
-          if (mod16 === 8) {
-            kind = 'starFruit';
-          } else if (mod16 % 4 === 3) {
-            kind = 'coin';
-          }
-          s.jellies.push({
+          if (mod16 === 8) kind = 'starFruit';
+          else if (mod16 % 4 === 3) kind = 'coin';
+
+          this.addJellyNoOverlap({
             x: jx,
-            y: jy,
+            y: CONFIG.groundY - 72,
             kind,
             colorIdx: Math.floor(stepIdx / 4) % 3,
             phase: stepIdx * 0.35,
             collected: false
           });
+
+          // 긴 평지 구간: 1단 점프로 싹 먹을 수 있는 깔끔한 상단 보너스 아치 (안 먹어도 감점 X, 절대 겹침 X)
+          if (mod16 === 6) {
+            const safeForBonus = !s.obstacles.some((o) => Math.abs((o.x + o.width * 0.5) - (jx + 160)) < 320);
+            if (safeForBonus) {
+              this.spawnSkyBonusArc(jx);
+            }
+          }
         }
       }
     }
 
-    // 쿠키런 스샷 스타일: 꼭 안 먹어도 되지만(달성률 페널티 X) 하늘을 보물창고처럼 꽉 채우는 왕젤리·천장 보너스!
-    spawnSkyBonusCluster(startX, clusterIdx) {
-      const s = this.state;
-      const pattern = ((clusterIdx % 3) + 3) % 3;
-      const pushBonus = (x, y, kind, phase, colorIdx) => {
-        s.jellies.push({
-          x,
-          y,
-          kind,
-          colorIdx: colorIdx || 0,
-          phase: phase || 0,
-          collected: false,
-          counted: true // 보너스 젤리: 놓쳐도 스테이지 달성률 감점 없음!
-        });
-      };
+    // 젤리·코인·장애물 간 1픽셀도 겹치지 않게 막아주는 안전 스폰 함수
+    getJellyVisualRadius(kind) {
+      if (kind === 'giantStar' || kind === 'giantTalent') return 58;
+      if (kind === 'rainbowFruit') return 42;
+      if (kind === 'starFruit') return 36;
+      return 34;
+    }
 
-      if (pattern === 0) {
-        // 패턴 A: 왕 황금열매 2+2 + 위쪽 천장 2줄 금화/별열매 (쿠키런 스샷 1번 스타일!)
-        pushBonus(startX + 40, 320, 'giantStar', 0.1);
-        pushBonus(startX + 175, 320, 'giantStar', 0.5);
-        pushBonus(startX + 360, 320, 'giantStar', 0.9);
-        pushBonus(startX + 495, 320, 'giantStar', 1.3);
-        for (let i = 0; i < 8; i++) {
-          const x = startX + 10 + i * 74;
-          pushBonus(x, 148, i % 2 === 0 ? 'coin' : 'starFruit', i * 0.3);
-          pushBonus(x + 36, 212, 'manna', i * 0.3 + 0.5, 1);
-        }
-      } else if (pattern === 1) {
-        // 패턴 B: 왕 황금열매 W자 4연타 + 하단 금화 쌍 (쿠키런 스샷 2번 스타일!)
-        pushBonus(startX + 30, 290, 'giantStar', 0.2);
-        pushBonus(startX + 175, 168, 'giantStar', 0.6);
-        pushBonus(startX + 320, 285, 'giantStar', 1.0);
-        pushBonus(startX + 465, 168, 'giantStar', 1.4);
-        pushBonus(startX + 20, 385, 'coin', 0.3);
-        pushBonus(startX + 76, 385, 'coin', 0.5);
-        pushBonus(startX + 440, 385, 'coin', 0.7);
-        pushBonus(startX + 496, 385, 'coin', 0.9);
-      } else {
-        // 패턴 C: 왕 달란트 2개 + 상단 2연타 금화·열매 쌍 (쿠키런 스샷 3번 스타일!)
-        pushBonus(startX + 110, 220, 'giantTalent', 0.2);
-        pushBonus(startX + 420, 210, 'giantTalent', 0.8);
-        for (let g = 0; g < 3; g++) {
-          const bx = startX + 18 + g * 180;
-          pushBonus(bx, 155, 'coin', g * 0.4);
-          pushBonus(bx + 54, 155, 'coin', g * 0.4 + 0.2);
-          pushBonus(bx, 220, 'starFruit', g * 0.4 + 0.4);
-          pushBonus(bx + 54, 220, 'starFruit', g * 0.4 + 0.6);
+    addJellyNoOverlap(item) {
+      const s = this.state;
+      const rNew = this.getJellyVisualRadius(item.kind);
+      // 1) 기존 젤리/코인과 겹침 체크
+      for (let i = 0; i < s.jellies.length; i++) {
+        const other = s.jellies[i];
+        if (other.collected) continue;
+        const minDist = rNew + this.getJellyVisualRadius(other.kind) + 8;
+        const dx = item.x - other.x;
+        const dy = item.y - other.y;
+        if (dx * dx + dy * dy < minDist * minDist) {
+          return false;
         }
       }
+      // 2) 장애물 본체와 겹침 체크
+      for (let i = 0; i < s.obstacles.length; i++) {
+        const o = s.obstacles[i];
+        const pad = 16;
+        if (
+          item.x + rNew > o.x - pad &&
+          item.x - rNew < o.x + o.width + pad &&
+          item.y + rNew > o.y - pad &&
+          item.y - rNew < o.y + o.height + pad
+        ) {
+          return false;
+        }
+      }
+      s.jellies.push(item);
+      return true;
+    }
+
+    // 평지 상단 선택 점프 아치 (1단 점프 동선에 딱 맞춤, 왕열매·왕달란트 간격 넉넉, 안 먹어도 감점 X)
+    spawnSkyBonusArc(startX) {
+      const gY = CONFIG.groundY;
+      const arcItems = [
+        { dx: 0, y: gY - 210, kind: 'coin' },
+        { dx: 95, y: gY - 270, kind: 'giantStar' },
+        { dx: 225, y: gY - 270, kind: 'giantTalent' },
+        { dx: 320, y: gY - 210, kind: 'coin' }
+      ];
+      arcItems.forEach((it, i) => {
+        this.addJellyNoOverlap({
+          x: startX + it.dx,
+          y: it.y,
+          kind: it.kind,
+          colorIdx: 1,
+          phase: i * 0.45,
+          collected: false,
+          counted: true
+        });
+      });
     }
 
     spawnRhythmEvent(ev, x) {
       const s = this.state;
       const gY = CONFIG.groundY;
-      const runSpeed = Math.max(460, s.speed || CONFIG.baseSpeed);
+      const runSpeed = Math.max(520, s.speed || CONFIG.baseSpeed);
       const v1 = Math.abs(CONFIG.jumpVelocity);
       const gUp = CONFIG.gravity;
       const gDown = CONFIG.gravity * CONFIG.fallGravityMultiplier;
@@ -2149,10 +2160,10 @@
 
       if (ev.type === 'thorn') {
         s.obstacles.push({ x: x - 39, y: gY - 88, width: 78, height: 88, kind: 'thorn', hit: false });
-        // 실제 1단 점프 물리 궤적에 1:1 동기화된 7개 음표 아치 (정점: 왕 황금열매!)
-        const count = 7;
+        // 실제 1단 점프 동선 그대로 5개 깔끔한 아치 (정점: 왕 황금열매, 절대 겹침 X!)
+        const count = 5;
         for (let idx = 0; idx < count; idx++) {
-          const frac = 0.08 + (idx / (count - 1)) * 0.84;
+          const frac = 0.1 + (idx / (count - 1)) * 0.8;
           const t = frac * totalAir1;
           let jumpH = 0;
           if (t <= tUp) {
@@ -2162,11 +2173,11 @@
             jumpH = Math.max(0, peak1 - 0.5 * gDown * td * td);
           }
           const jx = x + (t - tUp) * runSpeed;
-          const jy = Math.max(125, gY - bodyCenterOffset - jumpH);
-          s.jellies.push({
+          const jy = Math.max(130, gY - bodyCenterOffset - jumpH);
+          this.addJellyNoOverlap({
             x: jx,
             y: jy,
-            kind: idx === 3 ? 'giantStar' : (idx === 2 || idx === 4 ? 'starFruit' : 'manna'),
+            kind: idx === 2 ? 'giantStar' : (idx === 1 || idx === 3 ? 'coin' : 'manna'),
             colorIdx: 1,
             phase: idx * 0.45,
             collected: false
@@ -2174,7 +2185,7 @@
         }
       } else if (ev.type === 'rock') {
         s.obstacles.push({ x: x - 47, y: gY - 168, width: 94, height: 168, kind: 'rock', hit: false });
-        // 실제 2단 점프 궤적(체력바 근처 높이!)에 왕황금열매-왕달란트-왕황금열매 3연타 콤보!
+        // 실제 2단 점프 동선 그대로 5개 깔끔한 아치 (정점: 왕 달란트 + 양옆 황금열매, 겹침 0%!)
         const v2 = Math.abs(CONFIG.doubleJumpVelocity);
         const tJump2 = tUp * 0.78;
         const hAtJump2 = v1 * tJump2 - 0.5 * gUp * tJump2 * tJump2;
@@ -2183,7 +2194,7 @@
         const tPeak2 = tJump2 + tUp2;
         const tDown2 = Math.sqrt((2 * peak2) / gDown);
         const totalAir2 = tPeak2 + tDown2;
-        const count = 7;
+        const count = 5;
         for (let idx = 0; idx < count; idx++) {
           const frac = 0.12 + (idx / (count - 1)) * 0.76;
           const t = frac * totalAir2;
@@ -2198,36 +2209,38 @@
             jumpH = Math.max(0, peak2 - 0.5 * gDown * td * td);
           }
           const jx = x + (t - tPeak2) * runSpeed * 0.92;
-          const jy = Math.max(125, gY - bodyCenterOffset - jumpH);
-          const kind = idx === 3 ? 'giantTalent' : (idx === 2 || idx === 4 ? 'giantStar' : 'manna');
-          s.jellies.push({
+          const jy = Math.max(130, gY - bodyCenterOffset - jumpH);
+          const kind = idx === 2 ? 'giantTalent' : (idx === 1 || idx === 3 ? 'starFruit' : 'manna');
+          this.addJellyNoOverlap({
             x: jx,
             y: jy,
             kind,
+            colorIdx: 2,
             phase: idx * 0.45,
             collected: false
           });
         }
       } else if (ev.type === 'cloud') {
         s.obstacles.push({ x: x - 82, y: 0, width: 164, height: gY - 94, kind: 'cloud', hit: false });
-        // 슬라이드 유도 하단 풍성한 달란트+음표 줄 + 끝에 왕달란트!
-        for (let i = -2; i <= 2; i++) {
-          s.jellies.push({
-            x: x + i * 48,
-            y: gY - 44,
+        // 슬라이드 동선 하단 깔끔한 4개 일렬 (간격 82px로 겹침 0%!)
+        for (let i = -1; i <= 2; i++) {
+          this.addJellyNoOverlap({
+            x: x + i * 82 - 30,
+            y: gY - 46,
             kind: i === 2 ? 'giantTalent' : (i % 2 === 0 ? 'coin' : 'manna'),
+            colorIdx: 0,
             phase: i * 0.4,
             collected: false
           });
         }
       } else if (ev.type === 'fruit') {
-        s.jellies.push({ x, y: gY - 155, kind: 'rainbowFruit', phase: 0, collected: false });
+        this.addJellyNoOverlap({ x, y: gY - 170, kind: 'rainbowFruit', phase: 0, collected: false });
       } else if (ev.type === 'water') {
-        s.jellies.push({ x, y: gY - 125, kind: 'water', phase: 0, collected: false });
+        this.addJellyNoOverlap({ x, y: gY - 135, kind: 'water', phase: 0, collected: false });
       } else if (ev.type === 'powerup') {
         const pool = ['wings', 'shield', 'magnet'];
         const kind = ev.subType && pool.includes(ev.subType) ? ev.subType : pool[Math.floor(Math.random() * pool.length)];
-        s.jellies.push({ x, y: gY - 145, kind, phase: 0, collected: false });
+        this.addJellyNoOverlap({ x, y: gY - 155, kind, phase: 0, collected: false });
       } else if (ev.type === 'grace') {
         if (s.graceTime <= 0) {
           this.enterGraceTime();
