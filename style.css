@@ -2854,7 +2854,7 @@ button {
 
 .cr-topbar {
   width: 100%;
-  max-width: 900px;
+  max-width: min(760px, calc(100dvh * 1.66));
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2928,10 +2928,10 @@ button {
   flex: 1;
   min-height: 0;
   width: 100%;
-  max-width: 900px;
+  max-width: min(760px, calc(100dvh * 1.66));
   display: grid;
-  grid-template-columns: 1.22fr 1fr;
-  gap: 14px;
+  grid-template-columns: 1.24fr 1fr;
+  gap: 10px;
 }
 
 /* 좌측: 갈색 우드 랭킹 보드 */
