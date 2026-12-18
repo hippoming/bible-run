@@ -1210,10 +1210,13 @@
         spriteKey = runFrames[frameIdx];
       }
 
-      // 달리기 생동감 바운스 & 살짝 앞으로 기울기
+      // 달리기 생동감 바운스 & 쿠키런급 앞으로 기울기 + 스쿼시/스트레치
       const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && p.hurtExpressionTime <= 0;
-      const runBounce = isRunning ? Math.abs(Math.sin(state.time * 22)) * 8 : 0;
-      const runTilt = isRunning ? Math.sin(state.time * 22) * 0.045 + 0.04 : 0;
+      const runPhase = state.time * 24;
+      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 11 : 0;
+      const runTilt = isRunning ? Math.sin(runPhase) * 0.065 + 0.085 : 0;
+      const runSquashX = isRunning ? 1 + Math.cos(runPhase * 2) * 0.045 : 1;
+      const runSquashY = isRunning ? 1 - Math.cos(runPhase * 2) * 0.045 : 1;
 
       ctx.translate(cx, p.y - runBounce);
 
@@ -1225,7 +1228,24 @@
         this.drawEagleWingsAura(ctx, giantScale, state.time);
       }
 
-      ctx.scale(p.scaleX * giantScale, p.scaleY * giantScale);
+      // 달릴 때 발밑 쿠키런 스타일 고속 회전 발자국 모션 호 (다다다닥 느낌!)
+      if (isRunning && state.mode === 'playing') {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 250, 232, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        const swing = Math.sin(runPhase);
+        ctx.beginPath();
+        ctx.arc(-8 + swing * 12, -14, 18, 0.25, Math.PI * 0.85);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 224, 130, 0.52)';
+        ctx.beginPath();
+        ctx.arc(8 - swing * 12, -12, 15, 0.3, Math.PI * 0.8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.scale(p.scaleX * runSquashX * giantScale, p.scaleY * runSquashY * giantScale);
 
       // 2단 점프 회전 or 달리기 기울기
       const baseDrawH = p.isSliding ? 116 : 168;
