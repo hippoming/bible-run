@@ -1,7 +1,9 @@
 (function (global) {
   'use strict';
 
-  const STORAGE_KEY = 'bible_run_progress_v1';
+  const STORAGE_KEY = 'bible_run_progress_v2';
+  const MAX_LEVEL = 5;
+  const LEVEL_COSTS = [0, 40, 80, 130, 200]; // index = currentLevel (1->2: 40, 2->3: 80, ...)
 
   const EPISODES = [
     {
@@ -17,7 +19,7 @@
           id: 'ch1_pasture',
           number: 1,
           title: '1장 · 푸른 초장',
-          subtitle: '목동 다윗의 찬양',
+          subtitle: '양치기 다윗의 찬양',
           bgmTitle: '선한 목자 되신 우리 주 (피아워십)',
           bgmSrc: 'assets/audio/bgm_stage1.mp3',
           bgThemeIndex: 0,
@@ -66,7 +68,7 @@
               endSec: 241.5,
               speedScale: 1.12,
               hpDrainScale: 1.05,
-              rewardSkinId: 'david_psalmist',
+              rewardSkinId: 'david_warrior',
               verse: { text: '내 평생에 선하심과 인자하심이 반드시 나를 따르리니', ref: '시편 23:6' }
             }
           ]
@@ -85,7 +87,7 @@
             { id: '2-1', code: '2-1', title: '전장으로 가는 길', subtitle: '업데이트 예정', startSec: 0, endSec: 60, speedScale: 1.05, hpDrainScale: 1.0 },
             { id: '2-2', code: '2-2', title: '시냇가의 매끄러운 돌 다섯', subtitle: '업데이트 예정', startSec: 0, endSec: 70, speedScale: 1.08, hpDrainScale: 1.0 },
             { id: '2-3', code: '2-3', title: '만군의 여호와의 이름으로', subtitle: '업데이트 예정', startSec: 0, endSec: 80, speedScale: 1.12, hpDrainScale: 1.05 },
-            { id: '2-4', code: '2-4', title: '골리앗을 이긴 믿음', subtitle: '업데이트 예정 · 용사 다윗 해금', startSec: 0, endSec: 90, speedScale: 1.16, hpDrainScale: 1.1, rewardSkinId: 'david_warrior' }
+            { id: '2-4', code: '2-4', title: '골리앗을 이긴 믿음', subtitle: '업데이트 예정', startSec: 0, endSec: 90, speedScale: 1.16, hpDrainScale: 1.1 }
           ]
         },
         {
@@ -102,7 +104,7 @@
             { id: '3-1', code: '3-1', title: '언약궤가 들어오는 날', subtitle: '업데이트 예정', startSec: 0, endSec: 65, speedScale: 1.1, hpDrainScale: 1.05 },
             { id: '3-2', code: '3-2', title: '수금과 비파의 노래', subtitle: '업데이트 예정', startSec: 0, endSec: 75, speedScale: 1.14, hpDrainScale: 1.08 },
             { id: '3-3', code: '3-3', title: '시온 성의 행진', subtitle: '업데이트 예정', startSec: 0, endSec: 85, speedScale: 1.18, hpDrainScale: 1.1 },
-            { id: '3-4', code: '3-4', title: '영원한 찬양의 왕', subtitle: '업데이트 예정 · 왕 다윗 해금', startSec: 0, endSec: 95, speedScale: 1.22, hpDrainScale: 1.12, rewardSkinId: 'david_king' }
+            { id: '3-4', code: '3-4', title: '영원한 찬양의 왕', subtitle: '업데이트 예정', startSec: 0, endSec: 95, speedScale: 1.22, hpDrainScale: 1.12 }
           ]
         }
       ]
@@ -133,17 +135,10 @@
     {
       id: 'david',
       name: '다윗 만나',
-      title: '믿음의 목동 · 찬양의 왕',
-      desc: '목동 지팡이와 물맷돌을 든 용감한 믿음의 주자',
+      title: '믿음의 목동 · 기본 밸런스 주자',
+      desc: '고유 스킬 없이 순수한 점프·슬라이드와 리듬 감각으로 달리는 기본 주자',
       portrait: 'assets/david_portrait.png',
-      comingSoon: false,
-      skill: {
-        id: 'david_sling',
-        name: '믿음의 물맷돌',
-        icon: '🪨',
-        chargeMax: 100,
-        desc: '게이지가 100% 차면 황금 물맷돌 3연발로 장애물을 파괴하고 찬양 음표를 터뜨려요!'
-      }
+      comingSoon: false
     },
     {
       id: 'moses',
@@ -151,8 +146,7 @@
       title: '홍해를 가른 인도자',
       desc: 'EP.2 모세 에피소드와 함께 등장 예정',
       portrait: 'assets/david_portrait.png',
-      comingSoon: true,
-      skill: { id: 'moses_sea', name: '홍해의 길', icon: '🌊', chargeMax: 100, desc: '준비 중' }
+      comingSoon: true
     },
     {
       id: 'joshua',
@@ -160,146 +154,164 @@
       title: '약속의 땅을 향한 용사',
       desc: 'EP.3 여호수아 에피소드와 함께 등장 예정',
       portrait: 'assets/david_portrait.png',
-      comingSoon: true,
-      skill: { id: 'joshua_wall', name: '여리고의 함성', icon: '🎺', chargeMax: 100, desc: '준비 중' }
+      comingSoon: true
     }
   ];
 
+  // 순수 코스메틱 스킨 (능력치·점수·판정 영향 0%)
   const SKINS = [
     {
       id: 'david_shepherd',
       mannaId: 'david',
-      name: '목동 다윗',
-      tag: '기본 스킨',
-      desc: '푸른 초장에서 양을 돌보며 하나님을 찬양하는 소년 다윗',
-      bonusDesc: '찬양 음표 점수 +10%',
-      bonus: { noteScoreMult: 1.1 },
+      name: '양치기 다윗',
+      tag: '기본 스킨 · 코스메틱',
+      desc: '푸른 초장에서 양을 돌보는 기본 외형',
+      fxDesc: '풀잎·양털 잔상 & 연두빛 음표 획득 이펙트',
       unlockDesc: '기본 보유',
       costTalents: 0,
       defaultUnlocked: true,
+      comingSoon: false,
       portrait: 'assets/david_portrait.png',
-      tint: null
+      tint: null,
+      vfx: {
+        trailColor: '#b7f0a6',
+        pickupColor: '#d8f5a2',
+        jumpColor: '#d8f5a2',
+        slideColor: '#f4fce3'
+      }
+    },
+    {
+      id: 'david_warrior',
+      mannaId: 'david',
+      name: '엘라의 용사 다윗',
+      tag: '업적/스테이지 해금 · 코스메틱',
+      desc: '골리앗 앞에 당당히 선 용사 외형 (능력치 변화 없음)',
+      fxDesc: '금빛·돌가루 잔상 & 황금빛 음표 획득 이펙트',
+      unlockDesc: '1-4 클리어 또는 150 달란트',
+      costTalents: 150,
+      unlockStageId: '1-4',
+      defaultUnlocked: false,
+      comingSoon: false,
+      portrait: 'assets/david_portrait.png',
+      tint: '#ffd43b',
+      vfx: {
+        trailColor: '#ffd43b',
+        pickupColor: '#ffe066',
+        jumpColor: '#ffd43b',
+        slideColor: '#ffe8cc'
+      }
     },
     {
       id: 'david_psalmist',
       mannaId: 'david',
       name: '찬양하는 다윗',
-      tag: '1장 클리어 보상',
-      desc: '1장(1-4)을 완주하거나 달란트로 해금하는 은혜의 찬양자 스킨',
-      bonusDesc: '은혜 타임 지속시간 +1.5초',
-      bonus: { graceDurationBonus: 1.5 },
-      unlockDesc: '1-4 클리어 또는 120 달란트',
-      costTalents: 120,
-      unlockStageId: '1-4',
+      tag: '확장 예정 · 코스메틱',
+      desc: '찬양의 빛이 흐르는 확장 스킨 (추후 업데이트)',
+      fxDesc: '하늘빛 음표 잔상 (예정)',
+      unlockDesc: '추후 업데이트 예정',
+      costTalents: 0,
       defaultUnlocked: false,
+      comingSoon: true,
       portrait: 'assets/david_portrait.png',
-      tint: '#ffe066'
-    },
-    {
-      id: 'david_warrior',
-      mannaId: 'david',
-      name: '용사 다윗',
-      tag: '2장 클리어 보상',
-      desc: '물맷돌 다섯 개와 믿음으로 골리앗 앞에 선 담대한 용사',
-      bonusDesc: '물맷돌 스킬 충전 속도 +25%',
-      bonus: { skillChargeMult: 1.25 },
-      unlockDesc: '2-4 클리어 또는 250 달란트',
-      costTalents: 250,
-      unlockStageId: '2-4',
-      defaultUnlocked: false,
-      portrait: 'assets/david_portrait.png',
-      tint: '#ff8787'
+      tint: '#74c0fc',
+      vfx: { trailColor: '#74c0fc', pickupColor: '#a5d8ff', jumpColor: '#74c0fc', slideColor: '#e7f5ff' }
     },
     {
       id: 'david_king',
       mannaId: 'david',
-      name: '왕 다윗',
-      tag: '3장 클리어 보상',
-      desc: '예루살렘에서 온 백성과 함께 찬양하는 이스라엘의 왕',
-      bonusDesc: '달란트 획득 시 35% 확률로 +1 추가',
-      bonus: { talentBonusChance: 0.35 },
-      unlockDesc: '3-4 클리어 또는 500 달란트',
-      costTalents: 500,
-      unlockStageId: '3-4',
+      name: '왕의 다윗',
+      tag: '확장 예정 · 코스메틱',
+      desc: '예루살렘의 왕관과 망토 스킨 (추후 업데이트)',
+      fxDesc: '보랏빛 왕실 광채 잔상 (예정)',
+      unlockDesc: '추후 업데이트 예정',
+      costTalents: 0,
       defaultUnlocked: false,
+      comingSoon: true,
       portrait: 'assets/david_portrait.png',
-      tint: '#b197fc'
+      tint: '#b197fc',
+      vfx: { trailColor: '#b197fc', pickupColor: '#d0bfff', jumpColor: '#b197fc', slideColor: '#f3f0ff' }
     }
   ];
 
-  const MAX_RELIC_SLOTS = 2;
-
-  const RELICS = [
+  // v1.0 소수 정예 펫 3종 (캐릭터·스킨과 독립된 1슬롯 교차 장착)
+  const PETS = [
     {
-      id: 'shepherd_staff',
-      name: '목자의 지팡이',
-      type: 'passive',
-      icon: '🪵',
-      tag: '패시브 · 체력',
-      desc: '최대 체력 +20 & 체력 감소 속도 8% 완화',
+      id: 'pet_lamb',
+      name: '어린 양',
+      role: '생존 / 방어형',
+      icon: '🐑',
+      color: '#63e6be',
       costTalents: 0,
       defaultUnlocked: true,
-      effect: { maxHpBonus: 20, hpDrainMult: 0.92 }
+      getStats(level) {
+        const lv = Math.max(1, Math.min(MAX_LEVEL, level || 1));
+        const shieldHits = lv >= 4 ? 2 : 1;
+        const damageReductionPct = 10 + (lv - 1) * 5; // 10% ~ 30%
+        return {
+          shieldHits,
+          damageReduction: damageReductionPct / 100,
+          summary: `충돌 ${shieldHits}회 방어 · 충돌 피해 -${damageReductionPct}%`
+        };
+      }
     },
     {
-      id: 'david_harp',
-      name: '다윗의 수금',
-      type: 'active',
+      id: 'pet_harp',
+      name: '작은 수금',
+      role: '점수 / 콤보형',
       icon: '🎵',
-      tag: '액티브 · 13초',
-      desc: '13초마다 자동 연주! 황금 찬양 음표 파도(7개)를 소환합니다',
-      costTalents: 0,
-      defaultUnlocked: true,
-      cooldown: 13,
-      effect: { activeKind: 'harp_wave' }
+      color: '#ffd43b',
+      costTalents: 100,
+      defaultUnlocked: false,
+      getStats(level) {
+        const lv = Math.max(1, Math.min(MAX_LEVEL, level || 1));
+        const comboBonusPct = 8 + (lv - 1) * 4; // 8% ~ 24%
+        const waveIntervalSec = Math.max(10, 15 - (lv - 1)); // 15s ~ 11s
+        const waveCount = 5 + Math.floor((lv - 1) / 2); // 5 ~ 7
+        return {
+          comboScoreMult: 1 + comboBonusPct / 100,
+          waveIntervalSec,
+          waveCount,
+          summary: `콤보 점수 +${comboBonusPct}% · ${waveIntervalSec}초마다 보너스 음표 ${waveCount}개`
+        };
+      }
     },
     {
-      id: 'salvation_helmet',
-      name: '구원의 투구',
-      type: 'passive',
-      icon: '⛑️',
-      tag: '패시브 · 방어',
-      desc: '스테이지당 장애물 충돌 1회를 완벽하게 막아주는 보호막 생성',
-      costTalents: 90,
+      id: 'pet_dove',
+      name: '비둘기',
+      role: '재화 / 자석형',
+      icon: '🕊️',
+      color: '#74c0fc',
+      costTalents: 120,
       defaultUnlocked: false,
-      effect: { shieldHits: 1 }
-    },
-    {
-      id: 'mustard_seed',
-      name: '겨자씨 믿음',
-      type: 'passive',
-      icon: '🌱',
-      tag: '패시브 · 자석/점수',
-      desc: '상시 소형 자석 효과(반경 180) & 모든 음표·열매 점수 +12%',
-      costTalents: 140,
-      defaultUnlocked: false,
-      effect: { passiveMagnetRadius: 180, noteScoreMult: 1.12 }
-    },
-    {
-      id: 'jericho_trumpet',
-      name: '여리고의 나팔',
-      type: 'active',
-      icon: '🎺',
-      tag: '액티브 · 15초',
-      desc: '15초마다 황금 충격파 발사! 전방 장애물을 파괴하고 보너스 점수 획득',
-      costTalents: 160,
-      defaultUnlocked: false,
-      cooldown: 15,
-      effect: { activeKind: 'trumpet_blast' }
-    },
-    {
-      id: 'manna_jar',
-      name: '만나 항아리',
-      type: 'active',
-      icon: '🏺',
-      tag: '액티브 · 17초',
-      desc: '17초마다 하늘의 은혜가 내려 체력을 +12 회복합니다',
-      costTalents: 130,
-      defaultUnlocked: false,
-      cooldown: 17,
-      effect: { activeKind: 'manna_heal', healAmount: 12 }
+      getStats(level) {
+        const lv = Math.max(1, Math.min(MAX_LEVEL, level || 1));
+        const magnetRadius = 155 + (lv - 1) * 28; // 155 ~ 267
+        const extraTalentPct = 15 + (lv - 1) * 10; // 15% ~ 55%
+        return {
+          magnetRadius,
+          extraTalentChance: extraTalentPct / 100,
+          summary: `상시 자석(반경 ${magnetRadius}) · 달란트 +1 확률 ${extraTalentPct}%`
+        };
+      }
     }
   ];
+
+  function getMannaStats(level) {
+    const lv = Math.max(1, Math.min(MAX_LEVEL, level || 1));
+    const maxHpBonus = (lv - 1) * 10; // +0 ~ +40
+    const scoreMultPct = (lv - 1) * 5; // +0% ~ +20%
+    return {
+      level: lv,
+      maxHpBonus,
+      scoreMult: 1 + scoreMultPct / 100,
+      summary: `최대 체력 +${maxHpBonus} · 기본 점수 +${scoreMultPct}%`
+    };
+  }
+
+  function getLevelUpCost(currentLevel) {
+    if (currentLevel >= MAX_LEVEL) return null;
+    return LEVEL_COSTS[currentLevel] || 200;
+  }
 
   function calcStars(collectionRate, cleared) {
     if (!cleared) return 0;
@@ -334,9 +346,7 @@
     for (const ep of EPISODES) {
       for (const ch of ep.chapters) {
         for (const st of ch.stages) {
-          if (st.id === stageId) {
-            return { episode: ep, chapter: ch, stage: st };
-          }
+          if (st.id === stageId) return { episode: ep, chapter: ch, stage: st };
         }
       }
     }
@@ -350,16 +360,17 @@
     }
 
     createDefaultData() {
-      const defaultRelics = RELICS.filter((r) => r.defaultUnlocked).map((r) => r.id);
       return {
         talents: 0,
         stages: {},
         unlockedMannaIds: ['david'],
+        mannaLevels: { david: 1 },
         unlockedSkinIds: SKINS.filter((s) => s.defaultUnlocked).map((s) => s.id),
-        unlockedRelicIds: defaultRelics.slice(),
+        unlockedPetIds: PETS.filter((p) => p.defaultUnlocked).map((p) => p.id),
+        petLevels: { pet_lamb: 1, pet_harp: 1, pet_dove: 1 },
         equippedMannaId: 'david',
         equippedSkinId: 'david_shepherd',
-        equippedRelicIds: defaultRelics.slice(0, MAX_RELIC_SLOTS),
+        equippedPetId: 'pet_lamb',
         selectedStageId: '1-1'
       };
     }
@@ -368,23 +379,25 @@
       const def = this.createDefaultData();
       if (!this.storage) return def;
       try {
-        const raw = this.storage.getItem(STORAGE_KEY);
+        const raw = this.storage.getItem(STORAGE_KEY) || this.storage.getItem('bible_run_progress_v1');
         if (!raw) return def;
         const parsed = JSON.parse(raw);
         const merged = Object.assign({}, def, parsed);
         merged.talents = Math.max(0, Math.floor(Number(merged.talents) || 0));
         merged.stages = parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {};
-        merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds) ? Array.from(new Set(['david', ...parsed.unlockedMannaIds])) : def.unlockedMannaIds;
-        merged.unlockedSkinIds = Array.isArray(parsed.unlockedSkinIds) ? Array.from(new Set(['david_shepherd', ...parsed.unlockedSkinIds])) : def.unlockedSkinIds;
-        merged.unlockedRelicIds = Array.isArray(parsed.unlockedRelicIds)
-          ? Array.from(new Set([...def.unlockedRelicIds, ...parsed.unlockedRelicIds]))
-          : def.unlockedRelicIds;
-        merged.equippedRelicIds = Array.isArray(parsed.equippedRelicIds)
-          ? parsed.equippedRelicIds.filter((id) => merged.unlockedRelicIds.includes(id)).slice(0, MAX_RELIC_SLOTS)
-          : def.equippedRelicIds;
-        if (!merged.unlockedSkinIds.includes(merged.equippedSkinId)) {
-          merged.equippedSkinId = 'david_shepherd';
-        }
+        merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds)
+          ? Array.from(new Set(['david', ...parsed.unlockedMannaIds]))
+          : def.unlockedMannaIds;
+        merged.mannaLevels = Object.assign({}, def.mannaLevels, parsed.mannaLevels || {});
+        merged.unlockedSkinIds = Array.isArray(parsed.unlockedSkinIds)
+          ? Array.from(new Set(['david_shepherd', ...parsed.unlockedSkinIds]))
+          : def.unlockedSkinIds;
+        merged.unlockedPetIds = Array.isArray(parsed.unlockedPetIds)
+          ? Array.from(new Set(['pet_lamb', ...parsed.unlockedPetIds]))
+          : def.unlockedPetIds;
+        merged.petLevels = Object.assign({}, def.petLevels, parsed.petLevels || {});
+        if (!merged.unlockedSkinIds.includes(merged.equippedSkinId)) merged.equippedSkinId = 'david_shepherd';
+        if (!merged.unlockedPetIds.includes(merged.equippedPetId)) merged.equippedPetId = 'pet_lamb';
         return merged;
       } catch (_) {
         return def;
@@ -396,7 +409,7 @@
       try {
         this.storage.setItem(STORAGE_KEY, JSON.stringify(this.data));
       } catch (_) {
-        // ignore storage quota errors
+        // ignore
       }
     }
 
@@ -409,16 +422,13 @@
       const idx = playable.findIndex((item) => item.stage.id === stageId);
       if (idx === -1) return false;
       if (idx === 0) return true;
-      const prevId = playable[idx - 1].stage.id;
-      return Boolean(this.getStageProgress(prevId).cleared);
+      return Boolean(this.getStageProgress(playable[idx - 1].stage.id).cleared);
     }
 
     getNextPlayableStageId(stageId) {
       const playable = getAllPlayableStages();
       const idx = playable.findIndex((item) => item.stage.id === stageId);
-      if (idx >= 0 && idx + 1 < playable.length) {
-        return playable[idx + 1].stage.id;
-      }
+      if (idx >= 0 && idx + 1 < playable.length) return playable[idx + 1].stage.id;
       return null;
     }
 
@@ -437,12 +447,29 @@
       return findStageEntry(id);
     }
 
-    getEquippedSkin() {
-      return SKINS.find((s) => s.id === this.data.equippedSkinId) || SKINS[0];
-    }
-
     getEquippedManna() {
       return MANNAS.find((m) => m.id === this.data.equippedMannaId) || MANNAS[0];
+    }
+
+    getMannaLevel(mannaId) {
+      const id = mannaId || this.data.equippedMannaId;
+      return Math.max(1, Math.min(MAX_LEVEL, Number(this.data.mannaLevels[id]) || 1));
+    }
+
+    upgradeManna(mannaId) {
+      const id = mannaId || this.data.equippedMannaId;
+      const lv = this.getMannaLevel(id);
+      const cost = getLevelUpCost(lv);
+      if (cost === null) return { ok: false, reason: '이미 최고 레벨이에요!' };
+      if (this.data.talents < cost) return { ok: false, reason: `달란트가 ${cost - this.data.talents}개 부족해요.` };
+      this.data.talents -= cost;
+      this.data.mannaLevels[id] = lv + 1;
+      this.save();
+      return { ok: true, newLevel: lv + 1 };
+    }
+
+    getEquippedSkin() {
+      return SKINS.find((s) => s.id === this.data.equippedSkinId) || SKINS[0];
     }
 
     isSkinUnlocked(skinId) {
@@ -451,7 +478,7 @@
 
     buySkin(skinId) {
       const skin = SKINS.find((s) => s.id === skinId);
-      if (!skin) return { ok: false, reason: '존재하지 않는 스킨입니다.' };
+      if (!skin || skin.comingSoon) return { ok: false, reason: '준비 중인 스킨입니다.' };
       if (this.isSkinUnlocked(skinId)) return { ok: true, alreadyUnlocked: true };
       if (this.data.talents < skin.costTalents) {
         return { ok: false, reason: `달란트가 ${skin.costTalents - this.data.talents}개 부족해요.` };
@@ -466,97 +493,77 @@
     equipSkin(skinId) {
       if (!this.isSkinUnlocked(skinId)) return false;
       const skin = SKINS.find((s) => s.id === skinId);
-      if (!skin) return false;
+      if (!skin || skin.comingSoon) return false;
       this.data.equippedMannaId = skin.mannaId;
       this.data.equippedSkinId = skin.id;
       this.save();
       return true;
     }
 
-    isRelicUnlocked(relicId) {
-      return this.data.unlockedRelicIds.includes(relicId);
+    // 펫 1슬롯 (캐릭터/스킨과 완전 독립)
+    isPetUnlocked(petId) {
+      return this.data.unlockedPetIds.includes(petId);
     }
 
-    isRelicEquipped(relicId) {
-      return this.data.equippedRelicIds.includes(relicId);
+    getEquippedPet() {
+      return PETS.find((p) => p.id === this.data.equippedPetId) || PETS[0];
     }
 
-    getEquippedRelics() {
-      return this.data.equippedRelicIds
-        .map((id) => RELICS.find((r) => r.id === id))
-        .filter(Boolean);
+    getPetLevel(petId) {
+      return Math.max(1, Math.min(MAX_LEVEL, Number(this.data.petLevels[petId]) || 1));
     }
 
-    buyRelic(relicId) {
-      const relic = RELICS.find((r) => r.id === relicId);
-      if (!relic) return { ok: false, reason: '존재하지 않는 성물입니다.' };
-      if (this.isRelicUnlocked(relicId)) return { ok: true, alreadyUnlocked: true };
-      if (this.data.talents < relic.costTalents) {
-        return { ok: false, reason: `달란트가 ${relic.costTalents - this.data.talents}개 부족해요.` };
+    buyPet(petId) {
+      const pet = PETS.find((p) => p.id === petId);
+      if (!pet) return { ok: false, reason: '존재하지 않는 펫입니다.' };
+      if (this.isPetUnlocked(petId)) return { ok: true, alreadyUnlocked: true };
+      if (this.data.talents < pet.costTalents) {
+        return { ok: false, reason: `달란트가 ${pet.costTalents - this.data.talents}개 부족해요.` };
       }
-      this.data.talents -= relic.costTalents;
-      this.data.unlockedRelicIds.push(relicId);
-      if (this.data.equippedRelicIds.length < MAX_RELIC_SLOTS) {
-        this.data.equippedRelicIds.push(relicId);
-      }
+      this.data.talents -= pet.costTalents;
+      this.data.unlockedPetIds.push(petId);
+      this.data.equippedPetId = petId;
       this.save();
-      return { ok: true, relic };
+      return { ok: true, pet };
     }
 
-    toggleEquipRelic(relicId) {
-      if (!this.isRelicUnlocked(relicId)) return { ok: false, reason: '잠긴 성물입니다.' };
-      const idx = this.data.equippedRelicIds.indexOf(relicId);
-      if (idx >= 0) {
-        this.data.equippedRelicIds.splice(idx, 1);
-        this.save();
-        return { ok: true, equipped: false };
-      }
-      if (this.data.equippedRelicIds.length >= MAX_RELIC_SLOTS) {
-        // 가장 먼저 장착된 슬롯 교체
-        this.data.equippedRelicIds.shift();
-      }
-      this.data.equippedRelicIds.push(relicId);
+    equipPet(petId) {
+      if (!this.isPetUnlocked(petId)) return false;
+      this.data.equippedPetId = petId;
       this.save();
-      return { ok: true, equipped: true };
+      return true;
+    }
+
+    upgradePet(petId) {
+      if (!this.isPetUnlocked(petId)) return { ok: false, reason: '먼저 펫을 해금해 주세요.' };
+      const lv = this.getPetLevel(petId);
+      const cost = getLevelUpCost(lv);
+      if (cost === null) return { ok: false, reason: '이미 최고 레벨이에요!' };
+      if (this.data.talents < cost) return { ok: false, reason: `달란트가 ${cost - this.data.talents}개 부족해요.` };
+      this.data.talents -= cost;
+      this.data.petLevels[petId] = lv + 1;
+      this.save();
+      return { ok: true, newLevel: lv + 1 };
     }
 
     getActiveLoadout() {
       const manna = this.getEquippedManna();
-      const skin = this.getEquippedSkin();
-      const relics = this.getEquippedRelics();
+      const mannaLevel = this.getMannaLevel(manna.id);
+      const mannaStats = getMannaStats(mannaLevel);
+      const skin = this.getEquippedSkin(); // 순수 코스메틱 (능력치 영향 0%)
+      const pet = this.getEquippedPet();
+      const petLevel = this.getPetLevel(pet.id);
+      const petStats = pet.getStats(petLevel);
 
-      const mods = {
-        maxHpBonus: 0,
-        hpDrainMult: 1,
-        noteScoreMult: 1,
-        graceDurationBonus: 0,
-        skillChargeMult: 1,
-        talentBonusChance: 0,
-        shieldHits: 0,
-        passiveMagnetRadius: 0
+      return {
+        manna,
+        mannaLevel,
+        mannaStats,
+        skin,
+        pet,
+        petLevel,
+        petStats
       };
-
-      if (skin && skin.bonus) {
-        if (skin.bonus.noteScoreMult) mods.noteScoreMult *= skin.bonus.noteScoreMult;
-        if (skin.bonus.graceDurationBonus) mods.graceDurationBonus += skin.bonus.graceDurationBonus;
-        if (skin.bonus.skillChargeMult) mods.skillChargeMult *= skin.bonus.skillChargeMult;
-        if (skin.bonus.talentBonusChance) mods.talentBonusChance += skin.bonus.talentBonusChance;
-      }
-
-      const activeRelics = [];
-      for (const r of relics) {
-        if (r.type === 'passive' && r.effect) {
-          if (r.effect.maxHpBonus) mods.maxHpBonus += r.effect.maxHpBonus;
-          if (r.effect.hpDrainMult) mods.hpDrainMult *= r.effect.hpDrainMult;
-          if (r.effect.noteScoreMult) mods.noteScoreMult *= r.effect.noteScoreMult;
-          if (r.effect.shieldHits) mods.shieldHits += r.effect.shieldHits;
-          if (r.effect.passiveMagnetRadius) mods.passiveMagnetRadius = Math.max(mods.passiveMagnetRadius, r.effect.passiveMagnetRadius);
-        } else if (r.type === 'active') {
-          activeRelics.push(r);
-        }
-      }
-
-      return { manna, skin, relics, activeRelics, mods };
     }
 
     recordStageAttempt(stageId, earnedTalents) {
@@ -583,14 +590,12 @@
         bestScore: Math.max(prev.bestScore, finalScore)
       };
 
-      // 스테이지 클리어 보너스 달란트 (별 개수 × 10)
       const clearBonusTalents = stars * 10;
       this.data.talents += addTalents + clearBonusTalents;
 
-      // 스테이지 클리어 스킨 해금 체크
       const newlyUnlockedSkins = [];
       for (const skin of SKINS) {
-        if (skin.unlockStageId === stageId && !this.isSkinUnlocked(skin.id)) {
+        if (!skin.comingSoon && skin.unlockStageId === stageId && !this.isSkinUnlocked(skin.id)) {
           this.data.unlockedSkinIds.push(skin.id);
           newlyUnlockedSkins.push(skin);
         }
@@ -639,11 +644,14 @@
   }
 
   global.BibleRunProgress = {
+    MAX_LEVEL,
+    LEVEL_COSTS,
     EPISODES,
     MANNAS,
     SKINS,
-    RELICS,
-    MAX_RELIC_SLOTS,
+    PETS,
+    getMannaStats,
+    getLevelUpCost,
     calcStars,
     formatDuration,
     getAllPlayableStages,
