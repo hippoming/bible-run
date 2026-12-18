@@ -1809,6 +1809,8 @@
         } else {
           this.updateGame(dt);
         }
+      } else if (this.state.mode === 'dying') {
+        this.updateDying(dt);
       } else if (this.state.mode === 'gameover') {
         this.updateEffects(dt);
       }
@@ -1874,7 +1876,7 @@
         const drainScale = s.stageMeta ? (s.stageMeta.stage.hpDrainScale || 1) : 1;
         s.hp = Math.max(0, s.hp - CONFIG.hpDrainPerSec * drainScale * dt);
         if (s.hp <= 0) {
-          this.endGame('믿음의 경주를 마쳤어요!');
+          this.startDying('믿음의 경주를 마쳤어요!', 'exhausted');
           return;
         }
       }
@@ -2373,7 +2375,7 @@
         this.spawnFloatingText(p.x + p.width * 0.5, CONFIG.groundY - 120, '은혜의 구조! -24 HP', '#ffe066', 24);
       } else {
         s.hp = 0;
-        this.endGame('골짜기 아래로 떨어졌어요!');
+        this.startDying('골짜기 아래로 떨어졌어요!', 'pit');
       }
     }
 
@@ -2635,7 +2637,7 @@
       this.spawnFloatingText(p.x + p.width * 0.5, p.y - 140, `-${CONFIG.obstacleDamage} HP`, '#ff6b6b', 25);
 
       if (s.hp <= 0) {
-        this.endGame('장애물에 부딪혀 경주를 마쳤어요!');
+        this.startDying('장애물에 부딪혀 경주를 마쳤어요!', 'hit');
       }
     }
 
@@ -2755,13 +2757,116 @@
       this.updateTitleSummary();
     }
 
-    endGame(reasonTitle) {
+    startDying(reasonTitle, cause) {
+      const s = this.state;
+      if (s.mode === 'dying' || s.mode === 'gameover') return;
+      const p = s.player;
+
+      s.mode = 'dying';
+      s.hp = 0;
+      s.dyingTimer = 0;
+      s.dyingDuration = cause === 'pit' ? 0.85 : 1.65;
+      s.dyingReason = reasonTitle;
+      s.dyingCause = cause || 'exhausted';
+      s.dyingLanded = p.onGround && cause !== 'hit' && cause !== 'pit';
+
+      this.input.jumpHeld = false;
+      this.input.slideHeld = false;
+      p.isSliding = false;
+      p.spinning = false;
+      p.spinAngle = 0;
+      p.invincibleTime = 0;
+
+      if (this.ui.touchControls) this.ui.touchControls.hidden = true;
+      this.audio.setBgmMode('stopped');
+      this.audio.playGameOver();
+
+      if (cause === 'hit') {
+        p.vy = -420;
+        p.onGround = false;
+        p.hurtExpressionTime = 0.6;
+        p.scaleX = 1.18;
+        p.scaleY = 0.84;
+      } else if (cause === 'exhausted') {
+        p.hurtExpressionTime = 0;
+        if (p.onGround) {
+          p.scaleX = 1.16;
+          p.scaleY = 0.84;
+          this.spawnBurst(p.x + p.width * 0.5, CONFIG.groundY - 4, 8, '#e6d3a7', 'circle');
+        }
+      }
+
+      this.updateHud();
+    }
+
+    updateDying(dt) {
+      const s = this.state;
+      const p = s.player;
+
+      s.time += dt;
+      s.dyingTimer = (s.dyingTimer || 0) + dt;
+      if (s.shakeTime > 0) s.shakeTime = Math.max(0, s.shakeTime - dt);
+      if (p.hurtExpressionTime > 0) p.hurtExpressionTime = Math.max(0, p.hurtExpressionTime - dt);
+
+      // 쿠키런식 감속 정지 (배경과 바닥이 힘없이 스르륵 멈춤)
+      const decel = s.dyingCause === 'hit' ? 880 : 540;
+      s.speed = Math.max(0, s.speed - decel * dt);
+      const moveX = s.speed * dt;
+      if (moveX > 0) {
+        s.worldScroll += moveX;
+        s.obstacles.forEach((o) => { o.x -= moveX; });
+        s.jellies.forEach((j) => { j.x -= moveX; });
+        s.pits.forEach((pit) => { pit.x -= moveX; });
+      }
+
+      // 플레이어 낙하 & 바닥 주저앉기
+      if (s.dyingCause === 'pit') {
+        p.vy += CONFIG.gravity * dt;
+        p.y += p.vy * dt;
+      } else if (!p.onGround) {
+        p.vy += CONFIG.gravity * 1.15 * dt;
+        p.y += p.vy * dt;
+        if (p.y >= CONFIG.groundY) {
+          p.y = CONFIG.groundY;
+          p.vy = 0;
+          p.onGround = true;
+          if (!s.dyingLanded) {
+            s.dyingLanded = true;
+            p.scaleX = 1.2;
+            p.scaleY = 0.8;
+            this.audio.playLand();
+            this.spawnBurst(p.x + p.width * 0.5, CONFIG.groundY - 4, 10, '#e6d3a7', 'circle');
+          }
+        }
+      }
+
+      p.scaleX += (1 - p.scaleX) * Math.min(1, dt * 10);
+      p.scaleY += (1 - p.scaleY) * Math.min(1, dt * 10);
+
+      // 펫은 다윗 옆으로 걱정스럽게 다가옴
+      if (s.petPos) {
+        const targetX = p.x - 52;
+        const targetY = Math.min(CONFIG.groundY - 60, p.y - 110) + Math.sin(s.time * 3.2) * 6;
+        s.petPos.x += (targetX - s.petPos.x) * Math.min(1, dt * 6);
+        s.petPos.y += (targetY - s.petPos.y) * Math.min(1, dt * 6);
+      }
+
+      this.updateEffects(dt);
+
+      if (s.dyingTimer >= (s.dyingDuration || 1.65)) {
+        this.endGame(s.dyingReason || '믿음의 경주를 마쳤어요!', true);
+      }
+    }
+
+    endGame(reasonTitle, soundAlreadyPlayed) {
       const s = this.state;
       s.mode = 'gameover';
       this.input.jumpHeld = false;
       this.input.slideHeld = false;
       this.audio.setBgmMode('stopped');
-      this.audio.playGameOver();
+      if (!soundAlreadyPlayed) {
+        this.audio.playGameOver();
+      }
 
       const rate = this.getCollectionRate();
       const finalScore = Math.floor(s.score);

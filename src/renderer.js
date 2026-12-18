@@ -1198,6 +1198,8 @@
       let spriteKey = 'david_run1';
       if (state.mode === 'gameover') {
         spriteKey = 'david_tired';
+      } else if (state.mode === 'dying') {
+        spriteKey = (state.dyingCause === 'hit' && (state.dyingTimer || 0) < 0.55) ? 'david_hurt' : 'david_tired';
       } else if (p.hurtExpressionTime > 0) {
         spriteKey = 'david_hurt';
       } else if (p.isSliding) {
@@ -1213,7 +1215,7 @@
       }
 
       // 달리기: 상체는 똑바로 유지하고, 4컷 실제 다리 교차 스프라이트에 아주 가벼운 리듬 바운스만!
-      const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && p.hurtExpressionTime <= 0;
+      const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && state.mode !== 'dying' && p.hurtExpressionTime <= 0;
       const runPhase = state.time * 24;
       const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 4 : 0;
 
@@ -1264,6 +1266,25 @@
         ctx.beginPath();
         ctx.arc(0, -60, 42, 0, Math.PI * 2);
         ctx.fill();
+      }
+
+      // 체력 고갈 주저앉음 연출: 머리 옆 귀여운 파란 땀방울 💧
+      if ((state.mode === 'dying' || state.mode === 'gameover') && spriteKey === 'david_tired') {
+        const dropPhase = (state.time * 1.8) % 1;
+        const dropY = -baseDrawH + 34 + dropPhase * 22;
+        const dropAlpha = dropPhase < 0.75 ? 0.92 : (1 - dropPhase) * 3.6;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, dropAlpha));
+        ctx.fillStyle = '#5ecbff';
+        ctx.strokeStyle = '#1b5e8a';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(46, dropY - 12);
+        ctx.quadraticCurveTo(55, dropY + 2, 46, dropY + 10);
+        ctx.quadraticCurveTo(37, dropY + 2, 46, dropY - 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
 
       // 믿음의 방패 (거대화 황금 보호막 오라)
