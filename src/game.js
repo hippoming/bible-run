@@ -377,11 +377,11 @@
     }
 
     bindEvents() {
-      this.ui.startBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
-      this.ui.retryBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
-      this.ui.restartFromPauseBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
-      this.ui.resumeBtn.addEventListener('click', () => { this.audio.playClick(); this.togglePause(false); });
-      this.ui.homeBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); });
+      if (this.ui.startBtn) this.ui.startBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
+      if (this.ui.retryBtn) this.ui.retryBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
+      if (this.ui.restartFromPauseBtn) this.ui.restartFromPauseBtn.addEventListener('click', () => { this.audio.playClick(); this.startGame(); });
+      if (this.ui.resumeBtn) this.ui.resumeBtn.addEventListener('click', () => { this.audio.playClick(); this.togglePause(false); });
+      if (this.ui.homeBtn) this.ui.homeBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); });
       if (this.ui.openStagesBtn) this.ui.openStagesBtn.addEventListener('click', () => { this.audio.playClick(); this.openStageSelect(); });
       if (this.ui.openClosetBtn) this.ui.openClosetBtn.addEventListener('click', () => { this.audio.playClick(); this.openCloset(); });
       if (this.ui.openJournalBtn) this.ui.openJournalBtn.addEventListener('click', () => { this.audio.playClick(); this.openJournal(); });
