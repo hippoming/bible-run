@@ -1247,8 +1247,8 @@
 
       ctx.scale(p.scaleX * runSquashX * giantScale, p.scaleY * runSquashY * giantScale);
 
-      // 2단 점프 회전 or 달리기 기울기
-      const baseDrawH = p.isSliding ? 116 : 168;
+      // 2단 점프 회전 or 달리기 기울기 (슬라이드 시 머리 크기가 작아지지 않게 비율 유지!)
+      const baseDrawH = p.isSliding ? 146 : 168;
       if (p.spinAngle !== 0) {
         ctx.translate(0, -baseDrawH * 0.5);
         ctx.rotate(p.spinAngle);
