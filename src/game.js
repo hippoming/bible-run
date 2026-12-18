@@ -9,9 +9,10 @@
     playerWidth: 76,
     standHeight: 132,
     slideHeight: 68,
-    gravity: 2580,
-    jumpVelocity: -1010,
-    doubleJumpVelocity: -930,
+    gravity: 3450,
+    fallGravityMultiplier: 1.36,
+    jumpVelocity: -1130,
+    doubleJumpVelocity: -1020,
     baseSpeed: 505,
     maxSpeed: 760,
     maxHp: 100,
@@ -2042,7 +2043,10 @@
         if (jx < CONFIG.playerX + 80) continue;
 
         // 장애물 바로 근처에는 자동 점프/슬라이드 아치가 있으므로 바닥 중복만 피함
-        const nearObs = s.obstacles.some((o) => Math.abs((o.x + o.width * 0.5) - jx) < 115);
+        const nearObs = s.obstacles.some((o) => {
+          const halfClear = o.kind === 'rock' ? 200 : o.kind === 'thorn' ? 145 : 125;
+          return Math.abs((o.x + o.width * 0.5) - jx) < halfClear;
+        });
         if (!nearObs) {
           const beatIdx = Math.round((jt - chart.offset) / halfBeat);
           const isCoin = beatIdx % 8 === 7;
@@ -2060,29 +2064,72 @@
     spawnRhythmEvent(ev, x) {
       const s = this.state;
       const gY = CONFIG.groundY;
+      const runSpeed = Math.max(460, s.speed || CONFIG.baseSpeed);
+      const v1 = Math.abs(CONFIG.jumpVelocity);
+      const gUp = CONFIG.gravity;
+      const gDown = CONFIG.gravity * CONFIG.fallGravityMultiplier;
+      const tUp = v1 / gUp;
+      const peak1 = (v1 * v1) / (2 * gUp);
+      const tDown = Math.sqrt((2 * peak1) / gDown);
+      const totalAir1 = tUp + tDown;
+      const bodyCenterOffset = CONFIG.standHeight * 0.52;
+
       if (ev.type === 'thorn') {
         s.obstacles.push({ x: x - 34, y: gY - 76, width: 68, height: 76, kind: 'thorn', hit: false });
-        // 점프 유도 음표 아치
-        for (let i = -2; i <= 2; i++) {
-          const ratio = i / 2;
+        // 실제 1단 점프 물리 궤적(비대칭 중력)에 1:1 동기화된 7개 음표 아치
+        const count = 7;
+        for (let idx = 0; idx < count; idx++) {
+          const frac = 0.08 + (idx / (count - 1)) * 0.84;
+          const t = frac * totalAir1;
+          let jumpH = 0;
+          if (t <= tUp) {
+            jumpH = v1 * t - 0.5 * gUp * t * t;
+          } else {
+            const td = t - tUp;
+            jumpH = Math.max(0, peak1 - 0.5 * gDown * td * td);
+          }
+          const jx = x + (t - tUp) * runSpeed;
+          const jy = gY - bodyCenterOffset - jumpH;
           s.jellies.push({
-            x: x + i * 44,
-            y: gY - 195 + ratio * ratio * 85,
-            kind: i === 0 ? 'starFruit' : 'manna',
-            phase: i * 0.5,
+            x: jx,
+            y: jy,
+            kind: idx === 3 ? 'starFruit' : 'manna',
+            phase: idx * 0.45,
             collected: false
           });
         }
       } else if (ev.type === 'rock') {
         s.obstacles.push({ x: x - 40, y: gY - 142, width: 80, height: 142, kind: 'rock', hit: false });
-        // 2단 점프 유도 높은 아치
-        for (let i = -2; i <= 2; i++) {
-          const ratio = i / 2;
+        // 실제 2단 점프 궤적에 맞춘 높은 7개 음표 아치
+        const v2 = Math.abs(CONFIG.doubleJumpVelocity);
+        const tJump2 = tUp * 0.78;
+        const hAtJump2 = v1 * tJump2 - 0.5 * gUp * tJump2 * tJump2;
+        const tUp2 = v2 / gUp;
+        const peak2 = hAtJump2 + (v2 * v2) / (2 * gUp);
+        const tPeak2 = tJump2 + tUp2;
+        const tDown2 = Math.sqrt((2 * peak2) / gDown);
+        const totalAir2 = tPeak2 + tDown2;
+        const count = 7;
+        for (let idx = 0; idx < count; idx++) {
+          const frac = 0.12 + (idx / (count - 1)) * 0.76;
+          const t = frac * totalAir2;
+          let jumpH = 0;
+          if (t <= tJump2) {
+            jumpH = v1 * t - 0.5 * gUp * t * t;
+          } else if (t <= tPeak2) {
+            const dt2 = t - tJump2;
+            jumpH = hAtJump2 + v2 * dt2 - 0.5 * gUp * dt2 * dt2;
+          } else {
+            const td = t - tPeak2;
+            jumpH = Math.max(0, peak2 - 0.5 * gDown * td * td);
+          }
+          const jx = x + (t - tPeak2) * runSpeed * 0.92;
+          const jy = gY - bodyCenterOffset - jumpH;
           s.jellies.push({
-            x: x + i * 48,
-            y: gY - 265 + ratio * ratio * 115,
-            kind: i === 0 ? 'rainbowFruit' : 'manna',
-            phase: i * 0.5,
+            x: jx,
+            y: jy,
+            kind: idx === 3 ? 'rainbowFruit' : 'manna',
+            phase: idx * 0.45,
             collected: false
           });
         }
@@ -2240,8 +2287,9 @@
       } else {
         if (p.coyoteTime > 0) p.coyoteTime = Math.max(0, p.coyoteTime - dt);
 
-        const fastFall = this.input.slideHeld && p.vy > -120 ? 1.6 : 1;
-        p.vy += CONFIG.gravity * fastFall * dt;
+        const gravityMul = p.vy > 0 ? CONFIG.fallGravityMultiplier : 1;
+        const fastFall = this.input.slideHeld && p.vy > -120 ? 1.55 : 1;
+        p.vy += CONFIG.gravity * gravityMul * fastFall * dt;
         const prevY = p.y;
         p.y += p.vy * dt;
 
@@ -2373,7 +2421,7 @@
       const h = (p.isSliding ? p.slideHeight : p.standHeight) * p.giantScale;
       const px = p.x + p.width * 0.5;
       const py = p.y - h * 0.52;
-      const pickupR = (p.isSliding ? 58 : 66) * p.giantScale;
+      const pickupR = (p.isSliding ? 72 : 84) * p.giantScale;
 
       for (const j of s.jellies) {
         if (j.collected) continue;
