@@ -49,11 +49,13 @@
       this.lastJellyTime = 0;
       this.jellyPitchStep = 0;
 
-      // Kenney MP3 효과음 멀티보이스 풀 + Web Audio 메모리 버퍼 (모바일 사파리 무지연 재생!)
+      // Kenney MP3 효과음: file:// 에서만 Audio 풀 생성, http/https(모바일 웹)는 Web Audio 메모리 버퍼 전용!
       this.sfxPools = {};
       this.sfxBuffers = {};
       this.sfxBuffersLoading = false;
-      this.initSfxPools();
+      if (typeof location === 'undefined' || location.protocol === 'file:') {
+        this.initSfxPools();
+      }
 
       // 실제 찬양 MP3 BGM 트랙 (챕터별 동적 전환 지원)
       this.bgmTrackSrc = '';
@@ -130,7 +132,7 @@
       const vol = Math.max(0, Math.min(1, (options && options.vol) != null ? options.vol : (entry ? entry.vol : 0.5)));
       const rate = (options && options.rate) || 1.0;
 
-      // Web Audio 메모리 버퍼가 준비되어 있으면 메인 스레드 랙 없이 즉시 재생!
+      // Web Audio 메모리 버퍼가 준비되어 있으면 메인 스레드 랙·iOS 노치 깜빡임 없이 즉시 재생!
       if (this.ctx && this.sfxBuffers[key]) {
         try {
           const src = this.ctx.createBufferSource();
@@ -143,8 +145,14 @@
           src.start(0);
           return true;
         } catch (_) {
-          // fallback below
+          return false;
         }
+      }
+
+      // http/https(모바일 웹앱)에서는 HTML5 <audio> 효과음 폴백을 쓰지 않음!
+      // (iOS Dynamic Island 미디어 세션 깜빡임 + 메인 스레드 랙 원천 차단 -> 호출부에서 경량 Web Audio 신스로 자동 폴백)
+      if (typeof location !== 'undefined' && location.protocol !== 'file:') {
+        return false;
       }
 
       if (!entry || entry.voices.length === 0) return false;
