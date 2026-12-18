@@ -4,7 +4,7 @@
   "description": "찬양에 맞춰 달리는 소년 다윗의 믿음의 경주",
   "start_url": "./",
   "display": "fullscreen",
-  "orientation": "portrait",
+  "orientation": "landscape",
   "background_color": "#14202b",
   "theme_color": "#14202b",
   "icons": [

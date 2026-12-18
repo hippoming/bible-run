@@ -2,18 +2,18 @@
   'use strict';
 
   const CONFIG = {
-    width: 720,
-    height: 1280,
-    groundY: 910,
-    playerX: 128,
-    playerWidth: 64,
-    standHeight: 112,
-    slideHeight: 58,
-    gravity: 2500,
-    jumpVelocity: -840,
-    doubleJumpVelocity: -780,
-    baseSpeed: 365,
-    maxSpeed: 540,
+    width: 1280,
+    height: 720,
+    groundY: 585,
+    playerX: 215,
+    playerWidth: 76,
+    standHeight: 132,
+    slideHeight: 68,
+    gravity: 2650,
+    jumpVelocity: -890,
+    doubleJumpVelocity: -830,
+    baseSpeed: 505,
+    maxSpeed: 760,
     maxHp: 100,
     hpDrainPerSec: 3.1,
     obstacleDamage: 18,
@@ -901,24 +901,23 @@
     }
 
     applyHandednessUI() {
-      const isLeft = this.handedness === 'left';
+      const isSwapped = this.handedness === 'left';
       if (this.ui.touchControls) {
-        this.ui.touchControls.classList.toggle('left-handed', isLeft);
-        this.ui.touchControls.classList.toggle('right-handed', !isLeft);
+        this.ui.touchControls.classList.toggle('swapped', isSwapped);
       }
       if (this.ui.settingsHandBtn) {
-        this.ui.settingsHandBtn.textContent = isLeft ? '왼손잡이' : '오른손잡이';
+        this.ui.settingsHandBtn.textContent = isSwapped ? '반전 (좌 SLIDE)' : '기본 (좌 JUMP)';
         this.ui.settingsHandBtn.className = 'toggle-pill on';
       }
       if (this.ui.pauseHandBtn) {
-        this.ui.pauseHandBtn.textContent = isLeft
-          ? '🖐️ 조작 위치: 왼손잡이 (좌측 하단)'
-          : '🖐️ 조작 위치: 오른손잡이 (우측 하단)';
+        this.ui.pauseHandBtn.textContent = isSwapped
+          ? '🖐️ 버튼 위치: 좌 SLIDE / 우 JUMP'
+          : '🖐️ 버튼 위치: 좌 JUMP / 우 SLIDE';
       }
       if (this.ui.tutorialToast) {
-        this.ui.tutorialToast.innerHTML = isLeft
-          ? '<span>🖐️ 왼쪽 하단 <b>JUMP</b>(2단) · <b>SLIDE</b>(꾹 유지)</span>'
-          : '<span>🖐️ 오른쪽 하단 <b>JUMP</b>(2단) · <b>SLIDE</b>(꾹 유지)</span>';
+        this.ui.tutorialToast.innerHTML = isSwapped
+          ? '<span>◀ 왼쪽 <b>SLIDE</b> (꾹 유지) · ▶ 오른쪽 <b>JUMP</b> (2단)</span>'
+          : '<span>◀ 왼쪽 <b>JUMP</b> (2단 점프) · ▶ 오른쪽 <b>SLIDE</b> (꾹 유지)</span>';
       }
     }
 

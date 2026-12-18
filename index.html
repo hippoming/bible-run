@@ -15,19 +15,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261218" />
+  <link rel="stylesheet" href="style.css?v=20261218c" />
 </head>
 <body>
-  <div class="portrait-lock-overlay" aria-live="polite">
-    <div class="portrait-lock-card">
-      <div class="portrait-lock-icon">📱</div>
-      <strong>세로 화면 전용 게임이에요!</strong>
-      <span>폰을 세로로 돌려서 한 손으로 편하게 달려보세요.</span>
-    </div>
-  </div>
+  <div class="rotate-hint" aria-live="polite">📱 폰을 가로로 돌리면 더 넓고 시원하게 달릴 수 있어요!</div>
   <div class="app-shell">
     <main class="game-stage" id="gameStage">
-      <canvas id="gameCanvas" width="720" height="1280" aria-label="바이블런 게임 화면"></canvas>
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="바이블런 게임 화면"></canvas>
 
       <!-- 스테이지 전환 배너 -->
       <div class="stage-banner" id="stageBanner" hidden>
@@ -121,22 +115,20 @@
         </div>
       </header>
 
-      <!-- 하단 무한의 계단 스타일 한 손 조작 버튼 (오른손/왼손 전환 지원) -->
-      <div class="touch-controls right-handed" id="touchControls" hidden>
-        <div class="hand-cluster">
-          <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
-            <span class="ctrl-gloss" aria-hidden="true"></span>
-            <span class="ctrl-icon" aria-hidden="true">▼</span>
-            <span class="ctrl-main">SLIDE</span>
-            <span class="ctrl-sub">꾹 유지</span>
-          </button>
-          <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
-            <span class="ctrl-gloss" aria-hidden="true"></span>
-            <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
-            <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
-            <span class="ctrl-sub" id="jumpBtnSub">2단 점프</span>
-          </button>
-        </div>
+      <!-- 하단 쿠키런 스타일 양손 조작 버튼 (설정에서 좌/우 반전 가능) -->
+      <div class="touch-controls" id="touchControls" hidden>
+        <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
+          <span class="ctrl-gloss" aria-hidden="true"></span>
+          <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
+          <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
+          <span class="ctrl-sub" id="jumpBtnSub">Space / ↑ (2단)</span>
+        </button>
+        <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
+          <span class="ctrl-gloss" aria-hidden="true"></span>
+          <span class="ctrl-icon" aria-hidden="true">▼</span>
+          <span class="ctrl-main">SLIDE</span>
+          <span class="ctrl-sub">↓ / Shift (유지)</span>
+        </button>
       </div>
 
       <!-- ① 쿠키런 스타일 타이틀 스플래시 (터치하여 시작) -->
@@ -601,14 +593,14 @@
     </main>
   </div>
 
-  <script src="src/audio.js?v=20261218"></script>
-  <script src="src/progression.js?v=20261218"></script>
-  <script src="src/cloudConfig.js?v=20261218"></script>
-  <script src="src/account.js?v=20261218"></script>
-  <script src="src/rhythmChart.js?v=20261218"></script>
-  <script src="src/patterns.js?v=20261218"></script>
-  <script src="src/renderer.js?v=20261218"></script>
-  <script src="src/editor.js?v=20261218"></script>
-  <script src="src/game.js?v=20261218"></script>
+  <script src="src/audio.js?v=20261218c"></script>
+  <script src="src/progression.js?v=20261218c"></script>
+  <script src="src/cloudConfig.js?v=20261218c"></script>
+  <script src="src/account.js?v=20261218c"></script>
+  <script src="src/rhythmChart.js?v=20261218c"></script>
+  <script src="src/patterns.js?v=20261218c"></script>
+  <script src="src/renderer.js?v=20261218c"></script>
+  <script src="src/editor.js?v=20261218c"></script>
+  <script src="src/game.js?v=20261218c"></script>
 </body>
 </html>
