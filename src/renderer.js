@@ -51,8 +51,10 @@
         david_run1: 'assets/david_run1.png',
         david_run2: 'assets/david_run2.png',
         david_run3: 'assets/david_run3.png',
+        david_run4: 'assets/david_run4.png',
         david_jump: 'assets/david_jump.png',
         david_doublejump: 'assets/david_doublejump.png',
+        david_fall: 'assets/david_fall.png',
         david_slide: 'assets/david_slide.png',
         david_hurt: 'assets/david_hurt.png',
         david_tired: 'assets/david_tired.png',
@@ -1203,17 +1205,23 @@
       } else if (state.graceTime > 0 || state.wingsTime > 0) {
         spriteKey = 'david_doublejump';
       } else if (!p.onGround) {
-        spriteKey = p.jumpsUsed >= 2 ? 'david_doublejump' : 'david_jump';
+        if (p.jumpsUsed >= 2) {
+          spriteKey = 'david_doublejump';
+        } else if (p.vy > 190 && this.isReady('david_fall')) {
+          spriteKey = 'david_fall';
+        } else {
+          spriteKey = 'david_jump';
+        }
       } else {
-        const runFrames = ['david_run1', 'david_run2', 'david_run3', 'david_run2'];
-        const frameIdx = Math.floor(state.time * 13) % runFrames.length;
+        const runFrames = ['david_run1', 'david_run2', 'david_run3', 'david_run4'];
+        const frameIdx = Math.floor(state.time * 12) % runFrames.length;
         spriteKey = runFrames[frameIdx];
       }
 
-      // 달리기: 상체는 똑바로 유지(기울기 0)하고 가벼운 바운스만, 다리는 아래에서 양쪽 번갈아 애니메이션!
+      // 달리기: 상체는 똑바로 유지하고, 4컷 실제 다리 교차 스프라이트에 아주 가벼운 리듬 바운스만!
       const isRunning = p.onGround && !p.isSliding && state.mode !== 'gameover' && p.hurtExpressionTime <= 0;
-      const runPhase = state.time * 22;
-      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 5 : 0;
+      const runPhase = state.time * 24;
+      const runBounce = isRunning ? Math.abs(Math.sin(runPhase)) * 4 : 0;
 
       ctx.translate(cx, p.y - runBounce);
 
@@ -1228,7 +1236,7 @@
       ctx.scale(p.scaleX * giantScale, p.scaleY * giantScale);
 
       // 2단 점프 회전 (슬라이드 시 머리 크기가 작아지지 않게 비율 유지!)
-      const baseDrawH = p.isSliding ? 146 : 168;
+      const baseDrawH = p.isSliding ? 138 : 168;
       if (p.spinAngle !== 0) {
         ctx.translate(0, -baseDrawH * 0.5);
         ctx.rotate(p.spinAngle);
@@ -1250,34 +1258,13 @@
         }
       }
 
-      // 소년 다윗 스프라이트 렌더링
+      // 소년 다윗 10프레임 스프라이트 렌더링
       if (this.isReady(spriteKey)) {
         const img = this.images[spriteKey];
         const aspect = img.naturalWidth / img.naturalHeight;
         const drawH = baseDrawH;
         const drawW = drawH * aspect;
-        const topY = -drawH + 6;
-        const leftX = -drawW * 0.5;
-
-        if (isRunning) {
-          // 1) 뒤쪽·앞쪽 다리를 쿠키런처럼 좌/우 번갈아 스윙 (옷단 바로 아래에서 자연스럽게 연결!)
-          const swing = Math.sin(runPhase) * 0.76;
-          this.drawAnimatedDavidLeg(ctx, 4, topY + drawH * 0.82, -swing, true);
-          this.drawAnimatedDavidLeg(ctx, 10, topY + drawH * 0.82, swing, false);
-
-          // 2) 상체 + 왼쪽 지팡이는 그대로 유지하고, 기존 고정 다리 영역(하단 17%)만 깔끔히 클리핑
-          ctx.save();
-          ctx.beginPath();
-          // 왼쪽 지팡이 전체 (0% ~ 34%)
-          ctx.rect(leftX, topY, drawW * 0.34, drawH);
-          // 상체 + 튜닉 옷단 (34% ~ 100%, 위에서 83.5%까지)
-          ctx.rect(leftX + drawW * 0.33, topY, drawW * 0.67, drawH * 0.835);
-          ctx.clip();
-          ctx.drawImage(img, leftX, topY, drawW, drawH);
-          ctx.restore();
-        } else {
-          ctx.drawImage(img, leftX, topY, drawW, drawH);
-        }
+        ctx.drawImage(img, -drawW * 0.5, -drawH + 6, drawW, drawH);
       } else {
         ctx.fillStyle = '#f5c469';
         ctx.beginPath();
@@ -1289,37 +1276,6 @@
       if (state.shieldTime > 0) {
         this.drawShieldAura(ctx, baseDrawH, state.time);
       }
-
-      ctx.restore();
-    }
-
-    drawAnimatedDavidLeg(ctx, hipX, hipY, angle, isBack) {
-      ctx.save();
-      ctx.translate(hipX, hipY);
-      ctx.rotate(angle);
-
-      // 다리 (다윗 피부톤 + 진한 갈색 외곽선)
-      ctx.fillStyle = isBack ? '#efc89f' : '#fce0bd';
-      ctx.strokeStyle = '#6b3b18';
-      ctx.lineWidth = 3;
-      roundRectPath(ctx, -7, -2, 14, 24, 7);
-      ctx.fill();
-      ctx.stroke();
-
-      // 갈색 샌들 발
-      ctx.fillStyle = isBack ? '#5c3118' : '#7a4224';
-      ctx.beginPath();
-      ctx.ellipse(3, 21, 11, 6.5, -0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // 샌들 끈 하이라이트
-      ctx.strokeStyle = '#d4a373';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-4, 18);
-      ctx.quadraticCurveTo(3, 15, 9, 19);
-      ctx.stroke();
 
       ctx.restore();
     }
