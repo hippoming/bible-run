@@ -62,6 +62,8 @@
       this.selectedChapterId = 'ch1_pasture';
       this.selectedMannaId = 'david';
       this.selectedClosetTab = 'skins';
+      this.selectedJournalTab = 'missions';
+      this.activeCutscene = null;
       this.pendingNextStageId = null;
 
       this.ui = {
@@ -101,6 +103,23 @@
         gameOverOverlay: document.getElementById('gameOverOverlay'),
         stageSelectOverlay: document.getElementById('stageSelectOverlay'),
         closetOverlay: document.getElementById('closetOverlay'),
+        journalOverlay: document.getElementById('journalOverlay'),
+        cutsceneOverlay: document.getElementById('cutsceneOverlay'),
+        openJournalBtn: document.getElementById('openJournalBtn'),
+        missionNotifyDot: document.getElementById('missionNotifyDot'),
+        closeJournalBtn: document.getElementById('closeJournalBtn'),
+        journalWalletChip: document.getElementById('journalWalletChip'),
+        journalTabMissions: document.getElementById('journalTabMissions'),
+        journalTabVerses: document.getElementById('journalTabVerses'),
+        journalSummaryBar: document.getElementById('journalSummaryBar'),
+        journalGrid: document.getElementById('journalGrid'),
+        resultBadges: document.getElementById('resultBadges'),
+        cutsceneStageBadge: document.getElementById('cutsceneStageBadge'),
+        cutsceneSpeaker: document.getElementById('cutsceneSpeaker'),
+        cutsceneText: document.getElementById('cutsceneText'),
+        cutsceneStep: document.getElementById('cutsceneStep'),
+        cutsceneNextBtn: document.getElementById('cutsceneNextBtn'),
+        cutsceneSkipBtn: document.getElementById('cutsceneSkipBtn'),
         titleMannaName: document.getElementById('titleMannaName'),
         titleSkinName: document.getElementById('titleSkinName'),
         titleSelectedStageDesc: document.getElementById('titleSelectedStageDesc'),
@@ -193,6 +212,7 @@
         jelliesCollected: 0,
         collectedStageNotes: 0,
         passedStageNotes: 0,
+        hitCount: 0,
         stageMeta: null,
         combo: 0,
         comboTimer: 0,
@@ -262,6 +282,24 @@
       this.ui.homeBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); });
       if (this.ui.openStagesBtn) this.ui.openStagesBtn.addEventListener('click', () => { this.audio.playClick(); this.openStageSelect(); });
       if (this.ui.openClosetBtn) this.ui.openClosetBtn.addEventListener('click', () => { this.audio.playClick(); this.openCloset(); });
+      if (this.ui.openJournalBtn) this.ui.openJournalBtn.addEventListener('click', () => { this.audio.playClick(); this.openJournal(); });
+      if (this.ui.closeJournalBtn) this.ui.closeJournalBtn.addEventListener('click', () => { this.audio.playClick(); this.closeJournal(); });
+      if (this.ui.journalTabMissions) {
+        this.ui.journalTabMissions.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedJournalTab = 'missions';
+          this.renderJournal();
+        });
+      }
+      if (this.ui.journalTabVerses) {
+        this.ui.journalTabVerses.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedJournalTab = 'verses';
+          this.renderJournal();
+        });
+      }
+      if (this.ui.cutsceneNextBtn) this.ui.cutsceneNextBtn.addEventListener('click', () => { this.audio.playClick(); this.advanceCutscene(); });
+      if (this.ui.cutsceneSkipBtn) this.ui.cutsceneSkipBtn.addEventListener('click', () => { this.audio.playClick(); this.finishCutscene(); });
       if (this.ui.stagesFromPauseBtn) this.ui.stagesFromPauseBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); this.openStageSelect(); });
       if (this.ui.resultStagesBtn) this.ui.resultStagesBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); this.openStageSelect(); });
       if (this.ui.closeStageSelectBtn) this.ui.closeStageSelectBtn.addEventListener('click', () => { this.audio.playClick(); this.closeStageSelect(); });
@@ -321,10 +359,19 @@
         }
 
         if (this.editor && this.editor.isOpen()) return;
-        if ((this.ui.stageSelectOverlay && !this.ui.stageSelectOverlay.hidden) || (this.ui.closetOverlay && !this.ui.closetOverlay.hidden)) {
+        if (
+          (this.ui.stageSelectOverlay && !this.ui.stageSelectOverlay.hidden) ||
+          (this.ui.closetOverlay && !this.ui.closetOverlay.hidden) ||
+          (this.ui.journalOverlay && !this.ui.journalOverlay.hidden) ||
+          (this.ui.cutsceneOverlay && !this.ui.cutsceneOverlay.hidden)
+        ) {
           if (e.code === 'Escape') {
             this.closeStageSelect();
             this.closeCloset();
+            this.closeJournal();
+            if (this.activeCutscene) this.finishCutscene();
+          } else if (this.activeCutscene && (e.code === 'Space' || e.code === 'Enter')) {
+            this.advanceCutscene();
           }
           return;
         }
@@ -411,11 +458,18 @@
       });
     }
 
-    startGame(startAtSec, stageId) {
+    startGame(startAtSec, stageId, skipCutscene) {
       const entry = this.progress
         ? (stageId ? global.BibleRunProgress.findStageEntry(stageId) : this.progress.getSelectedStageEntry())
         : null;
       const isEditorTest = typeof startAtSec === 'number' && Number.isFinite(startAtSec);
+
+      // 첫 진입 시 짧은 성경 스토리 컷신 재생 (스킵 가능)
+      if (!isEditorTest && !skipCutscene && entry && entry.stage.story && entry.stage.story.length > 0 && this.progress && !this.progress.hasSeenCutscene(entry.stage.id)) {
+        this.openCutscene(entry);
+        return;
+      }
+
       const stageStart = entry ? entry.stage.startSec : 0;
       const stageEnd = entry ? entry.stage.endSec : 241.5;
       const startSec = Math.max(0, isEditorTest ? startAtSec : stageStart);
@@ -497,6 +551,8 @@
       this.ui.gameOverOverlay.hidden = true;
       if (this.ui.stageSelectOverlay) this.ui.stageSelectOverlay.hidden = true;
       if (this.ui.closetOverlay) this.ui.closetOverlay.hidden = true;
+      if (this.ui.journalOverlay) this.ui.journalOverlay.hidden = true;
+      if (this.ui.cutsceneOverlay) this.ui.cutsceneOverlay.hidden = true;
       this.ui.hud.hidden = false;
       this.ui.touchControls.hidden = false;
       this.audio.startBgmTrack(startSec);
@@ -553,6 +609,138 @@
       if (this.ui.titleStars) this.ui.titleStars.textContent = `${stars.earned}/${stars.max}`;
       if (this.ui.startBtnLabel && entry) {
         this.ui.startBtnLabel.textContent = `${entry.stage.code} 믿음의 경주 시작!`;
+      }
+      if (this.ui.missionNotifyDot) {
+        this.ui.missionNotifyDot.hidden = this.progress.getClaimableMissionCount() <= 0;
+      }
+    }
+
+    openCutscene(entry) {
+      this.activeCutscene = { entry, index: 0 };
+      this.ui.startOverlay.hidden = true;
+      if (this.ui.stageSelectOverlay) this.ui.stageSelectOverlay.hidden = true;
+      if (this.ui.cutsceneOverlay) this.ui.cutsceneOverlay.hidden = false;
+      this.renderCutsceneStep();
+    }
+
+    renderCutsceneStep() {
+      if (!this.activeCutscene) return;
+      const { entry, index } = this.activeCutscene;
+      const lines = entry.stage.story || [];
+      const line = lines[index];
+      if (!line) {
+        this.finishCutscene();
+        return;
+      }
+      if (this.ui.cutsceneStageBadge) this.ui.cutsceneStageBadge.textContent = `${entry.stage.code} ${entry.stage.title}`;
+      if (this.ui.cutsceneSpeaker) this.ui.cutsceneSpeaker.textContent = line.speaker;
+      if (this.ui.cutsceneText) this.ui.cutsceneText.textContent = line.text;
+      if (this.ui.cutsceneStep) this.ui.cutsceneStep.textContent = `${index + 1} / ${lines.length}`;
+      if (this.ui.cutsceneNextBtn) {
+        this.ui.cutsceneNextBtn.textContent = index + 1 >= lines.length ? '달리기 시작! ▶' : '다음 ▶';
+      }
+    }
+
+    advanceCutscene() {
+      if (!this.activeCutscene) return;
+      const lines = this.activeCutscene.entry.stage.story || [];
+      if (this.activeCutscene.index + 1 < lines.length) {
+        this.activeCutscene.index += 1;
+        this.renderCutsceneStep();
+      } else {
+        this.finishCutscene();
+      }
+    }
+
+    finishCutscene() {
+      if (!this.activeCutscene) return;
+      const stageId = this.activeCutscene.entry.stage.id;
+      this.activeCutscene = null;
+      if (this.ui.cutsceneOverlay) this.ui.cutsceneOverlay.hidden = true;
+      if (this.progress) this.progress.markCutsceneSeen(stageId);
+      this.startGame(undefined, stageId, true);
+    }
+
+    openJournal() {
+      if (!this.progress || !this.ui.journalOverlay) return;
+      this.renderJournal();
+      this.ui.journalOverlay.hidden = false;
+    }
+
+    closeJournal() {
+      if (this.ui.journalOverlay) this.ui.journalOverlay.hidden = true;
+      this.updateTitleSummary();
+    }
+
+    renderJournal() {
+      const P = global.BibleRunProgress;
+      this.ui.journalWalletChip.textContent = `🪙 ${this.progress.data.talents.toLocaleString()} 달란트`;
+      if (this.ui.journalTabMissions) this.ui.journalTabMissions.classList.toggle('active', this.selectedJournalTab === 'missions');
+      if (this.ui.journalTabVerses) this.ui.journalTabVerses.classList.toggle('active', this.selectedJournalTab === 'verses');
+
+      this.ui.journalGrid.innerHTML = '';
+
+      if (this.selectedJournalTab === 'missions') {
+        const claimable = this.progress.getClaimableMissionCount();
+        const doneCount = this.progress.data.claimedMissionIds.length;
+        this.ui.journalSummaryBar.innerHTML = `<span>🏆 완료한 미션: <b>${doneCount} / ${P.MISSIONS.length}</b></span><span>${claimable > 0 ? `✨ 수령 가능 보상 ${claimable}개!` : '미션을 깨고 달란트를 모아보세요!'}</span>`;
+
+        for (const m of P.MISSIONS) {
+          const claimed = this.progress.data.claimedMissionIds.includes(m.id);
+          const ready = !claimed && m.check(this.progress);
+          const progTxt = m.progressText ? ` (${m.progressText(this.progress)})` : '';
+
+          const card = document.createElement('div');
+          card.className = `skin-card${ready ? ' equipped' : ''}`;
+          if (claimed) card.style.opacity = '0.72';
+
+          let btnClass = 'equipped';
+          let btnText = '진행 중';
+          let disabled = true;
+          if (claimed) {
+            btnText = '✓ 보상 수령 완료';
+          } else if (ready) {
+            btnClass = 'buy';
+            btnText = `🎁 +${m.rewardTalents} 달란트 받기!`;
+            disabled = false;
+          }
+
+          card.innerHTML = `
+            <div class="skin-avatar" style="font-size:30px;">${claimed ? '✅' : ready ? '🎁' : '🏆'}</div>
+            <div class="skin-info">
+              <span class="skin-tag">보상 🪙 ${m.rewardTalents} 달란트</span>
+              <strong>${m.title}</strong>
+              <span class="skin-desc">${m.desc}${progTxt}</span>
+              <button class="skin-action-btn ${btnClass}" type="button" ${disabled ? 'disabled' : ''}>${btnText}</button>
+            </div>
+          `;
+
+          const btn = card.querySelector('.skin-action-btn');
+          if (btn && ready) {
+            btn.addEventListener('click', () => {
+              this.audio.playPowerup();
+              this.progress.claimMission(m.id);
+              this.renderJournal();
+              this.updateTitleSummary();
+            });
+          }
+          this.ui.journalGrid.appendChild(card);
+        }
+        return;
+      }
+
+      // 말씀 카드 도감 탭
+      const collected = this.progress.data.collectedVerseIds || [];
+      this.ui.journalSummaryBar.innerHTML = `<span>📖 수집한 말씀 카드: <b>${collected.length} / ${P.SCRIPTURE_CARDS.length}</b></span><span>스테이지를 달리면 오늘의 말씀 카드가 자동 수집돼요!</span>`;
+
+      for (const v of P.SCRIPTURE_CARDS) {
+        const owned = collected.includes(v.id);
+        const card = document.createElement('div');
+        card.className = `verse-collection-card${owned ? '' : ' locked'}`;
+        card.innerHTML = owned
+          ? `<span class="skin-tag">📖 ${v.ref} · ${v.title}</span><strong style="font-size:14px;line-height:1.45;">"${v.text}"</strong>`
+          : `<span class="skin-tag">🔒 미수집 말씀 카드</span><span class="skin-desc">게임을 플레이하며 새로운 말씀 카드를 발견해 보세요!</span>`;
+        this.ui.journalGrid.appendChild(card);
       }
     }
 
@@ -628,13 +816,14 @@
         const unlocked = !activeCh.comingSoon && this.progress.isStageUnlocked(st.id);
         const prog = this.progress.getStageProgress(st.id);
         const card = document.createElement('div');
-        card.className = `stage-item-card${!unlocked ? ' locked' : ''}${st.id === selectedId ? ' selected' : ''}`;
+        card.className = `stage-item-card${st.isFullSong ? ' full-song-card' : ''}${!unlocked ? ' locked' : ''}${st.id === selectedId ? ' selected' : ''}`;
 
         const starsHtml = [1, 2, 3]
           .map((n) => `<span class="${prog.bestStars >= n ? 'on' : ''}">★</span>`)
           .join('');
         const dur = P.formatDuration(st.endSec - st.startSec);
-        const bestText = prog.cleared ? `최고 달성률 ${prog.bestRate}%` : (activeCh.comingSoon ? '업데이트 예정' : (unlocked ? '도전 가능!' : '이전 스테이지 클리어 필요'));
+        const badges = `${prog.noHit ? ' 🛡️NO HIT' : ''}${prog.perfect ? ' 👑PERFECT' : ''}`;
+        const bestText = prog.cleared ? `최고 ${prog.bestRate}%${badges}` : (activeCh.comingSoon ? '업데이트 예정' : (unlocked ? '도전 가능!' : '이전 스테이지 클리어 필요'));
 
         card.innerHTML = `
           <div class="stage-item-top">
@@ -1733,6 +1922,7 @@
 
       const dmgReduction = (s.petStats && s.petStats.damageReduction) || 0;
       const actualDamage = Math.max(4, Math.round(CONFIG.obstacleDamage * (1 - dmgReduction)));
+      s.hitCount += 1;
       s.hp = Math.max(0, s.hp - actualDamage);
       s.combo = 0;
       s.hitstopTime = 0.048; // 묵직한 쿠키런 타격 히트스톱!
@@ -1776,15 +1966,35 @@
       }
 
       const stage = s.stageMeta ? s.stageMeta.stage : null;
+      const isNoHit = s.hitCount === 0;
+      const isPerfect = rate >= 100;
       const clearRes = this.progress && stage
-        ? this.progress.recordStageClear(stage.id, { score: finalScore, collectionRate: rate, earnedTalents: s.coins })
+        ? this.progress.recordStageClear(stage.id, {
+            score: finalScore,
+            collectionRate: rate,
+            earnedTalents: s.coins,
+            collectedNotes: s.jelliesCollected,
+            noHit: isNoHit,
+            perfect: isPerfect
+          })
         : { stars: global.BibleRunProgress ? global.BibleRunProgress.calcStars(rate, true) : 1, clearBonusTalents: 0, newlyUnlockedSkins: [], nextStageId: null };
 
       this.pendingNextStageId = clearRes.nextStageId || null;
 
-      const verse = (stage && stage.verse) || SCRIPTURE_VERSES[Math.floor(Math.random() * SCRIPTURE_VERSES.length)];
+      const cards = global.BibleRunProgress ? global.BibleRunProgress.SCRIPTURE_CARDS : SCRIPTURE_VERSES;
+      const verse = (stage && stage.verse) || cards[Math.floor(Math.random() * cards.length)];
+      const isNewVerse = this.progress && verse.id ? this.progress.collectVerse(verse.id) : false;
       this.ui.verseText.textContent = `"${verse.text}"`;
       this.ui.verseRef.textContent = verse.ref;
+
+      if (this.ui.resultBadges) {
+        const badgeHtml = [];
+        if (isNoHit) badgeHtml.push('<span class="skill-badge badge-nohit">🛡️ NO HIT!</span>');
+        if (isPerfect) badgeHtml.push('<span class="skill-badge badge-perfect">👑 PERFECT 100%!</span>');
+        if (isNewVerse) badgeHtml.push('<span class="skill-badge badge-verse">📖 새 말씀 카드 획득!</span>');
+        this.ui.resultBadges.innerHTML = badgeHtml.join('');
+        this.ui.resultBadges.hidden = badgeHtml.length === 0;
+      }
 
       this.ui.hud.hidden = true;
       this.ui.touchControls.hidden = true;
@@ -1851,14 +2061,20 @@
 
       const stage = s.stageMeta ? s.stageMeta.stage : null;
       if (this.progress && stage) {
-        this.progress.recordStageAttempt(stage.id, s.coins);
+        this.progress.recordStageAttempt(stage.id, s.coins, s.jelliesCollected);
       }
       this.pendingNextStageId = null;
 
-      // 오늘의 말씀 카드 랜덤 선택
-      const verse = SCRIPTURE_VERSES[Math.floor(Math.random() * SCRIPTURE_VERSES.length)];
+      // 오늘의 말씀 카드 랜덤 선택 & 도감 자동 수집
+      const cards = global.BibleRunProgress ? global.BibleRunProgress.SCRIPTURE_CARDS : SCRIPTURE_VERSES;
+      const verse = cards[Math.floor(Math.random() * cards.length)];
+      const isNewVerse = this.progress && verse.id ? this.progress.collectVerse(verse.id) : false;
       this.ui.verseText.textContent = `"${verse.text}"`;
       this.ui.verseRef.textContent = verse.ref;
+      if (this.ui.resultBadges) {
+        this.ui.resultBadges.innerHTML = isNewVerse ? '<span class="skill-badge badge-verse">📖 새 말씀 카드 획득!</span>' : '';
+        this.ui.resultBadges.hidden = !isNewVerse;
+      }
 
       this.ui.hud.hidden = true;
       this.ui.touchControls.hidden = true;

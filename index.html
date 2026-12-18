@@ -176,6 +176,7 @@
             </button>
             <button class="secondary-btn" id="openStagesBtn" type="button">🗺️ 스테이지</button>
             <button class="secondary-btn" id="openClosetBtn" type="button">👗 만나 · 펫</button>
+            <button class="secondary-btn" id="openJournalBtn" type="button">📖 말씀 · 미션<span class="notify-dot" id="missionNotifyDot" hidden></span></button>
             <button class="secondary-btn" id="openEditorTitleBtn" type="button" title="찬양 채보 편집 (E)">⚙️ 관리자</button>
           </div>
         </div>
@@ -214,6 +215,7 @@
                 <span class="star-icon" data-star="2">★</span>
                 <span class="star-icon" data-star="3">★</span>
               </div>
+              <div class="result-badges" id="resultBadges" hidden></div>
               <div class="final-score-inline">
                 <span>최종 점수</span>
                 <strong id="finalScore">0</strong>
@@ -310,6 +312,51 @@
           <div class="skin-grid" id="skinGrid"></div>
         </div>
       </section>
+      <!-- 📖 말씀 카드 도감 & 🏆 도전 미션 오버레이 -->
+      <section class="overlay modal-overlay" id="journalOverlay" hidden>
+        <div class="card modal-card closet-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="modal-header-row">
+            <div>
+              <h2>📖 말씀 수첩 · 도전 미션</h2>
+              <p class="modal-sub">오늘의 말씀 카드를 모으고 미션으로 달란트를 받아보세요!</p>
+            </div>
+            <div class="modal-header-right">
+              <span class="wallet-chip wallet-gold" id="journalWalletChip">🪙 0 달란트</span>
+              <button class="secondary-btn btn-sm" id="closeJournalBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="ep-tabs">
+            <button class="tab-pill active" id="journalTabMissions" type="button">🏆 도전 미션</button>
+            <button class="tab-pill" id="journalTabVerses" type="button">📖 말씀 카드 도감</button>
+          </div>
+          <div class="chapter-meta-bar" id="journalSummaryBar"></div>
+          <div class="skin-grid" id="journalGrid"></div>
+        </div>
+      </section>
+
+      <!-- 🎬 스테이지 성경 스토리 컷신 오버레이 -->
+      <section class="overlay cutscene-overlay" id="cutsceneOverlay" hidden>
+        <div class="cutscene-box">
+          <div class="cutscene-avatar">
+            <img src="assets/david_portrait.png" alt="다윗 만나" />
+          </div>
+          <div class="cutscene-body">
+            <div class="cutscene-top">
+              <span class="stage-code-badge" id="cutsceneStageBadge">1-1</span>
+              <strong id="cutsceneSpeaker">양치기 다윗</strong>
+              <button class="cutscene-skip" id="cutsceneSkipBtn" type="button">건너뛰기 ⏭</button>
+            </div>
+            <p class="cutscene-text" id="cutsceneText"></p>
+            <div class="cutscene-foot">
+              <span id="cutsceneStep">1 / 2</span>
+              <button class="stage-play-btn" id="cutsceneNextBtn" type="button">다음 ▶</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 관리자 모드 (찬양 리듬 채보 에디터) -->
       <section class="overlay editor-overlay" id="editorOverlay" hidden>
         <div class="editor-panel">

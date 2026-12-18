@@ -739,7 +739,9 @@
     drawManna(ctx) {
       if (this.isReady('item_praise_note')) {
         const img = this.images.item_praise_note;
-        const drawH = 50;
+        const beatPhase = ((t - 0.07) * (110 / 60)) % 1;
+        const beatPulse = 1 + Math.pow(Math.max(0, 1 - Math.abs(beatPhase)), 4) * 0.09;
+        const drawH = 50 * beatPulse;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         return;

@@ -35,7 +35,11 @@
               endSec: 57.0,
               speedScale: 0.94,
               hpDrainScale: 0.85,
-              verse: { text: '여호와는 나의 목자시니 내게 부족함이 없으리로다', ref: '시편 23:1' }
+              verse: { id: 'ps23_1', text: '여호와는 나의 목자시니 내게 부족함이 없으리로다', ref: '시편 23:1' },
+              story: [
+                { speaker: '양치기 다윗', text: '아침 햇살이 푸른 초장에 가득해요! 양 떼를 돌보며 하나님께 첫 찬양을 올려드릴 시간이에요.' },
+                { speaker: '양치기 다윗', text: '여호와는 나의 목자시니 내게 부족함이 없으리로다 — 자, 찬양 박자에 맞춰 힘차게 달려볼까요?' }
+              ]
             },
             {
               id: '1-2',
@@ -46,7 +50,11 @@
               endSec: 92.0,
               speedScale: 1.0,
               hpDrainScale: 0.95,
-              verse: { text: '그가 나를 푸른 풀밭에 누이시며 쉴 만한 물 가로 인도하시는도다', ref: '시편 23:2' }
+              verse: { id: 'ps23_2', text: '그가 나를 푸른 풀밭에 누이시며 쉴 만한 물 가로 인도하시는도다', ref: '시편 23:2' },
+              story: [
+                { speaker: '양치기 다윗', text: '저기 먹구름이 낮게 드리워졌네요! 당황하지 않고 몸을 낮춰 슬라이드로 지나가면 돼요.' },
+                { speaker: '양치기 다윗', text: '주님이 쉴 만한 물가로 인도해 주실 걸 믿고 계속 나아가요!' }
+              ]
             },
             {
               id: '1-3',
@@ -57,7 +65,11 @@
               endSec: 154.0,
               speedScale: 1.06,
               hpDrainScale: 1.0,
-              verse: { text: '내 영혼을 소생시키시고 자기 이름을 위하여 의의 길로 인도하시는도다', ref: '시편 23:3' }
+              verse: { id: 'ps23_3', text: '내 영혼을 소생시키시고 자기 이름을 위하여 의의 길로 인도하시는도다', ref: '시편 23:3' },
+              story: [
+                { speaker: '양치기 다윗', text: '길이 점점 가팔라지고 큰 바위들도 나타나기 시작했어요.' },
+                { speaker: '양치기 다윗', text: '하지만 2단 점프와 믿음이 있다면 어떤 장애물도 뛰어넘을 수 있어요!' }
+              ]
             },
             {
               id: '1-4',
@@ -69,7 +81,23 @@
               speedScale: 1.12,
               hpDrainScale: 1.05,
               rewardSkinId: 'david_warrior',
-              verse: { text: '내 평생에 선하심과 인자하심이 반드시 나를 따르리니', ref: '시편 23:6' }
+              verse: { id: 'ps23_6', text: '내 평생에 선하심과 인자하심이 반드시 나를 따르리니', ref: '시편 23:6' },
+              story: [
+                { speaker: '양치기 다윗', text: '드디어 푸른 초장의 마지막 구간이에요! 고요한 기도 뒤에 가장 큰 찬양의 클라이맥스가 기다리고 있어요.' },
+                { speaker: '양치기 다윗', text: '끝까지 완주하면 「엘라의 용사 다윗」 스킨과 풀곡 챌린지도 열려요. 함께 달려요!' }
+              ]
+            },
+            {
+              id: '1-FULL',
+              code: 'FULL',
+              title: '선한 목자 풀버전 챌린지',
+              subtitle: '4분 전곡 완주 · 하이스코어 도전 모드!',
+              startSec: 0.07,
+              endSec: 241.5,
+              speedScale: 1.08,
+              hpDrainScale: 0.92,
+              isFullSong: true,
+              verse: { id: 'heb12_1', text: '인내로써 우리 앞에 당한 경주를 하며 믿음의 주요 또 온전하게 하시는 이인 예수를 바라보자', ref: '히브리서 12:1-2' }
             }
           ]
         },
@@ -296,6 +324,71 @@
     }
   ];
 
+  // 📖 성경 말씀 카드 도감 (12장)
+  const SCRIPTURE_CARDS = [
+    { id: 'ps23_1', title: '선한 목자', text: '여호와는 나의 목자시니 내게 부족함이 없으리로다', ref: '시편 23:1' },
+    { id: 'ps23_2', title: '쉴 만한 물가', text: '그가 나를 푸른 풀밭에 누이시며 쉴 만한 물 가로 인도하시는도다', ref: '시편 23:2' },
+    { id: 'ps23_3', title: '의의 길', text: '내 영혼을 소생시키시고 자기 이름을 위하여 의의 길로 인도하시는도다', ref: '시편 23:3' },
+    { id: 'ps23_6', title: '선하심과 인자하심', text: '내 평생에 선하심과 인자하심이 반드시 나를 따르리니', ref: '시편 23:6' },
+    { id: 'isa40_31', title: '독수리 날개', text: '오직 여호와를 앙망하는 자는 새 힘을 얻으리니 독수리가 날개치며 올라감 같을 것이요', ref: '이사야 40:31' },
+    { id: 'phil4_13', title: '능력 주시는 자', text: '내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라', ref: '빌립보서 4:13' },
+    { id: 'josh1_9', title: '강하고 담대하라', text: '강하고 담대하라 두려워하지 말며 놀라지 말라 네 하나님 여호와가 너와 함께 하느니라', ref: '여호수아 1:9' },
+    { id: 'sam17_45', title: '만군의 여호와의 이름', text: '너는 칼과 창과 단창으로 내게 나아오거니와 나는 만군의 여호와의 이름으로 네게 나아가노라', ref: '사무엘상 17:45' },
+    { id: 'heb12_1', title: '믿음의 경주', text: '인내로써 우리 앞에 당한 경주를 하며 믿음의 주요 또 온전하게 하시는 이인 예수를 바라보자', ref: '히브리서 12:1-2' },
+    { id: 'cor13_13', title: '믿음·소망·사랑', text: '그런즉 믿음, 소망, 사랑, 이 세 가지는 항상 있을 것인데 그 중의 제일은 사랑이라', ref: '고린도전서 13:13' },
+    { id: 'ps119_105', title: '내 발의 등불', text: '주의 말씀은 내 발에 등이요 내 길에 빛이니이다', ref: '시편 119:105' },
+    { id: 'eph6_16', title: '믿음의 방패', text: '모든 것 위에 믿음의 방패를 가지고 이로써 능히 악한 자의 모든 불화살을 소멸하고', ref: '에베소서 6:16' }
+  ];
+
+  // 🏆 도전 미션 (달란트 보상)
+  const MISSIONS = [
+    {
+      id: 'm_first_clear',
+      title: '첫 믿음의 완주',
+      desc: '아무 스테이지나 1회 클리어하기',
+      rewardTalents: 30,
+      check: (store) => Object.values(store.data.stages).some((st) => st.cleared)
+    },
+    {
+      id: 'm_notes_300',
+      title: '찬양 음표 수집가',
+      desc: '누적 찬양 음표·열매 300개 모으기',
+      rewardTalents: 40,
+      check: (store) => (store.data.totalNotesCollected || 0) >= 300,
+      progressText: (store) => `${Math.min(300, store.data.totalNotesCollected || 0)} / 300`
+    },
+    {
+      id: 'm_no_hit',
+      title: '완벽한 발걸음 (NO HIT)',
+      desc: '장애물에 한 번도 부딪히지 않고 스테이지 완주',
+      rewardTalents: 60,
+      check: (store) => Object.values(store.data.stages).some((st) => st.noHit)
+    },
+    {
+      id: 'm_ch1_clear',
+      title: '푸른 초장 정복',
+      desc: '1-4 선한 목자의 찬양 클리어하기',
+      rewardTalents: 80,
+      check: (store) => Boolean(store.getStageProgress('1-4').cleared)
+    },
+    {
+      id: 'm_stars_9',
+      title: '빛나는 별 9개',
+      desc: '누적 별 9개 이상 모으기',
+      rewardTalents: 80,
+      check: (store) => store.getTotalStars().earned >= 9,
+      progressText: (store) => `${Math.min(9, store.getTotalStars().earned)} / 9`
+    },
+    {
+      id: 'm_verses_6',
+      title: '말씀 수첩 채우기',
+      desc: '오늘의 말씀 카드 6장 이상 수집하기',
+      rewardTalents: 50,
+      check: (store) => (store.data.collectedVerseIds || []).length >= 6,
+      progressText: (store) => `${Math.min(6, (store.data.collectedVerseIds || []).length)} / 6`
+    }
+  ];
+
   function getMannaStats(level) {
     const lv = Math.max(1, Math.min(MAX_LEVEL, level || 1));
     const maxHpBonus = (lv - 1) * 10; // +0 ~ +40
@@ -362,7 +455,11 @@
     createDefaultData() {
       return {
         talents: 0,
+        totalNotesCollected: 0,
         stages: {},
+        collectedVerseIds: [],
+        claimedMissionIds: [],
+        seenCutsceneIds: [],
         unlockedMannaIds: ['david'],
         mannaLevels: { david: 1 },
         unlockedSkinIds: SKINS.filter((s) => s.defaultUnlocked).map((s) => s.id),
@@ -384,7 +481,11 @@
         const parsed = JSON.parse(raw);
         const merged = Object.assign({}, def, parsed);
         merged.talents = Math.max(0, Math.floor(Number(merged.talents) || 0));
+        merged.totalNotesCollected = Math.max(0, Math.floor(Number(merged.totalNotesCollected) || 0));
         merged.stages = parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {};
+        merged.collectedVerseIds = Array.isArray(parsed.collectedVerseIds) ? Array.from(new Set(parsed.collectedVerseIds)) : [];
+        merged.claimedMissionIds = Array.isArray(parsed.claimedMissionIds) ? Array.from(new Set(parsed.claimedMissionIds)) : [];
+        merged.seenCutsceneIds = Array.isArray(parsed.seenCutsceneIds) ? Array.from(new Set(parsed.seenCutsceneIds)) : [];
         merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds)
           ? Array.from(new Set(['david', ...parsed.unlockedMannaIds]))
           : def.unlockedMannaIds;
@@ -566,17 +667,60 @@
       };
     }
 
-    recordStageAttempt(stageId, earnedTalents) {
+    recordStageAttempt(stageId, earnedTalents, collectedNotes) {
       const add = Math.max(0, Math.floor(Number(earnedTalents) || 0));
+      const notes = Math.max(0, Math.floor(Number(collectedNotes) || 0));
       this.data.talents += add;
+      this.data.totalNotesCollected = (this.data.totalNotesCollected || 0) + notes;
       this.save();
       return { addedTalents: add, totalTalents: this.data.talents };
     }
 
-    recordStageClear(stageId, { score, collectionRate, earnedTalents }) {
+    collectVerse(verseId) {
+      if (!verseId) return false;
+      if (!this.data.collectedVerseIds.includes(verseId)) {
+        this.data.collectedVerseIds.push(verseId);
+        this.save();
+        return true;
+      }
+      return false;
+    }
+
+    hasSeenCutscene(stageId) {
+      return this.data.seenCutsceneIds.includes(stageId);
+    }
+
+    markCutsceneSeen(stageId) {
+      if (!this.data.seenCutsceneIds.includes(stageId)) {
+        this.data.seenCutsceneIds.push(stageId);
+        this.save();
+      }
+    }
+
+    getClaimableMissionCount() {
+      let count = 0;
+      for (const m of MISSIONS) {
+        if (!this.data.claimedMissionIds.includes(m.id) && m.check(this)) count += 1;
+      }
+      return count;
+    }
+
+    claimMission(missionId) {
+      const m = MISSIONS.find((item) => item.id === missionId);
+      if (!m) return { ok: false };
+      if (this.data.claimedMissionIds.includes(m.id)) return { ok: false };
+      if (!m.check(this)) return { ok: false };
+      this.data.claimedMissionIds.push(m.id);
+      this.data.talents += m.rewardTalents;
+      this.save();
+      return { ok: true, rewardTalents: m.rewardTalents };
+    }
+
+    recordStageClear(stageId, { score, collectionRate, earnedTalents, collectedNotes, noHit, perfect }) {
       const rate = Math.max(0, Math.min(100, Math.round(Number(collectionRate) || 0)));
       const finalScore = Math.max(0, Math.floor(Number(score) || 0));
       const addTalents = Math.max(0, Math.floor(Number(earnedTalents) || 0));
+      const notes = Math.max(0, Math.floor(Number(collectedNotes) || 0));
       const stars = calcStars(rate, true);
 
       const prev = this.getStageProgress(stageId);
@@ -587,11 +731,14 @@
         cleared: true,
         bestStars: Math.max(prev.bestStars, stars),
         bestRate: Math.max(prev.bestRate, rate),
-        bestScore: Math.max(prev.bestScore, finalScore)
+        bestScore: Math.max(prev.bestScore, finalScore),
+        noHit: Boolean(prev.noHit || noHit),
+        perfect: Boolean(prev.perfect || perfect)
       };
 
       const clearBonusTalents = stars * 10;
       this.data.talents += addTalents + clearBonusTalents;
+      this.data.totalNotesCollected = (this.data.totalNotesCollected || 0) + notes;
 
       const newlyUnlockedSkins = [];
       for (const skin of SKINS) {
@@ -650,6 +797,8 @@
     MANNAS,
     SKINS,
     PETS,
+    SCRIPTURE_CARDS,
+    MISSIONS,
     getMannaStats,
     getLevelUpCost,
     calcStars,
