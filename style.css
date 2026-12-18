@@ -2703,8 +2703,8 @@ button {
 /* ① 클래식 쿠키런 로딩 / 타이틀 화면 */
 .cr-splash {
   background:
-    radial-gradient(circle at 50% 48%, rgba(255, 196, 86, 0.32) 0%, rgba(28, 36, 62, 0.72) 55%, rgba(16, 20, 38, 0.92) 100%),
-    linear-gradient(180deg, #1b2848 0%, #2d3e66 55%, #1d2438 100%);
+    radial-gradient(circle at 50% 48%, rgba(255, 196, 86, 0.25) 0%, rgba(20, 28, 52, 0.62) 55%, rgba(12, 16, 32, 0.86) 100%),
+    url("assets/eden_far.png") center / cover no-repeat;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2839,20 +2839,22 @@ button {
   text-shadow: 0 2px 0 #3f1d06, 0 -1px 0 #3f1d06, 1px 0 0 #3f1d06, -1px 0 0 #3f1d06;
 }
 
-/* ② 클래식 쿠키런 2분할 메인 로비 */
+/* ② 클래식 쿠키런 2분할 메인 로비 (와이드 양옆은 배경 일러스트로 꽉 채우고 중앙 16:9 밀도 유지) */
 .cr-lobby-overlay {
   background:
-    radial-gradient(circle at 72% 46%, rgba(86, 148, 210, 0.22) 0%, rgba(28, 17, 11, 0.86) 66%),
-    linear-gradient(180deg, #3c2416 0%, #24140c 100%);
+    linear-gradient(180deg, rgba(18, 10, 5, 0.34) 0%, rgba(18, 10, 5, 0.16) 50%, rgba(18, 10, 5, 0.36) 100%),
+    url("assets/lobby_bg.jpg") center / cover no-repeat;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
   padding: 10px 18px 14px;
   gap: 8px;
 }
 
 .cr-topbar {
+  width: 100%;
+  max-width: 900px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2925,6 +2927,8 @@ button {
 .cr-body {
   flex: 1;
   min-height: 0;
+  width: 100%;
+  max-width: 900px;
   display: grid;
   grid-template-columns: 1.22fr 1fr;
   gap: 14px;
