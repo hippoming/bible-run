@@ -98,6 +98,9 @@
         coinValue: document.getElementById('coinValue'),
         scoreBox: document.getElementById('scoreBox'),
         scoreValue: document.getElementById('scoreValue'),
+        hudNextTarget: document.getElementById('hudNextTarget'),
+        hudNextTargetRank: document.getElementById('hudNextTargetRank'),
+        hudNextTargetScore: document.getElementById('hudNextTargetScore'),
         graceSlots: Array.from(document.querySelectorAll('.grace-slot')),
         comboBadge: document.getElementById('comboBadge'),
         buffList: document.getElementById('buffList'),
@@ -2896,6 +2899,24 @@
         this.ui.comboBadge.textContent = `COMBO x${s.combo}`;
       } else {
         this.ui.comboBadge.hidden = true;
+      }
+
+      if (this.ui.hudNextTarget && this.account) {
+        const curScore = Math.floor(s.score);
+        const list = this.account.getLocalLeaderboard('weekly');
+        const higher = list.filter((r) => r.score > curScore);
+        if (higher.length > 0) {
+          const target = higher[higher.length - 1];
+          this.ui.hudNextTarget.hidden = false;
+          if (this.ui.hudNextTargetRank) this.ui.hudNextTargetRank.textContent = `${target.rank}등 ${target.name}`;
+          if (this.ui.hudNextTargetScore) this.ui.hudNextTargetScore.textContent = (target.score - curScore).toLocaleString();
+        } else if (list.length > 0) {
+          this.ui.hudNextTarget.hidden = false;
+          if (this.ui.hudNextTargetRank) this.ui.hudNextTargetRank.textContent = '👑 1등 돌파!';
+          if (this.ui.hudNextTargetScore) this.ui.hudNextTargetScore.textContent = 'NEW TOP';
+        } else {
+          this.ui.hudNextTarget.hidden = true;
+        }
       }
 
       // 활성 버프 + 펫 상태 바 렌더

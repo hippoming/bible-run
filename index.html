@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20261218h" />
+  <link rel="stylesheet" href="style.css?v=20261218i" />
 </head>
 <body>
   <div class="rotate-hint" aria-live="polite">📱 폰을 가로로 돌리면 더 넓고 시원하게 달릴 수 있어요!</div>
@@ -36,55 +36,10 @@
         <span>▶ 오른쪽 <b>SLIDE</b> (꾹 유지)</span>
       </div>
 
-      <!-- 상단 HUD -->
-      <header class="hud" id="hud" hidden>
-        <div class="hud-left">
-          <div class="hp-panel">
-            <div class="hp-portrait" id="hpHeart">
-              <img src="assets/david_portrait.png" alt="소년 다윗" />
-            </div>
-            <div class="hp-bar-track">
-              <div class="hp-bar-fill" id="hpBarFill">
-                <div class="hp-bar-stripes"></div>
-              </div>
-              <div class="hp-bar-gloss"></div>
-              <span class="hp-bar-text" id="hpBarText">100 / 100</span>
-            </div>
-          </div>
-
-          <div class="hud-chips">
-            <div class="hud-chip chip-stage" id="stageChip">1-1 푸른 초장의 아침</div>
-            <div class="hud-chip chip-rate">
-              <span class="chip-dot dot-star"></span>
-              <span id="rateValue">달성 0%</span>
-            </div>
-            <div class="hud-chip chip-distance">
-              <span class="chip-dot dot-emerald"></span>
-              <span id="distanceValue">0m</span>
-            </div>
-            <div class="hud-chip chip-coin">
-              <span class="chip-dot dot-gold"></span>
-              <span id="coinValue">0</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="hud-center">
-          <div class="score-box" id="scoreBox">
-            <span class="score-label">★ SCORE</span>
-            <span class="score-value" id="scoreValue">0</span>
-          </div>
-
-          <!-- 스테이지 곡 진행도 바 -->
-          <div class="stage-progress-wrap" id="stageProgressWrap" aria-label="스테이지 진행도">
-            <div class="stage-progress-track">
-              <div class="stage-progress-fill" id="stageProgressFill"></div>
-            </div>
-            <span class="stage-progress-text" id="stageProgressText">0%</span>
-          </div>
-
-          <!-- 믿·음·소·망·사·랑 보너스 타임 글자 슬롯 -->
-          <div class="grace-slots" id="graceSlots" aria-label="은혜 타임 글자 수집">
+      <!-- 상단 클래식 쿠키런 스타일 초슬림 HUD -->
+      <header class="hud cr-hud" id="hud" hidden>
+        <div class="cr-hud-left">
+          <div class="grace-slots cr-grace-slots" id="graceSlots" aria-label="은혜 타임 글자 수집">
             <span class="grace-slot" data-index="0">믿</span>
             <span class="grace-slot" data-index="1">음</span>
             <span class="grace-slot" data-index="2">소</span>
@@ -93,41 +48,68 @@
             <span class="grace-slot" data-index="5">랑</span>
           </div>
 
+          <div class="hp-panel cr-hp-panel">
+            <div class="hp-portrait cr-hp-heart" id="hpHeart">
+              <img src="assets/david_portrait.png" alt="소년 다윗" />
+            </div>
+            <div class="hp-bar-track cr-hp-track">
+              <div class="hp-bar-fill" id="hpBarFill">
+                <div class="hp-bar-stripes"></div>
+              </div>
+              <div class="hp-bar-gloss"></div>
+              <span class="hp-bar-text" id="hpBarText" hidden>100 / 100</span>
+            </div>
+          </div>
+
+          <div class="cr-hud-subline">
+            <div class="stage-progress-wrap cr-prog-wrap" id="stageProgressWrap" aria-label="스테이지 진행도">
+              <div class="stage-progress-track cr-prog-track">
+                <div class="stage-progress-fill" id="stageProgressFill"></div>
+              </div>
+              <span class="stage-progress-text" id="stageProgressText">0%</span>
+            </div>
+            <span class="cr-hud-stage-tag" id="stageChip">1-1</span>
+            <span class="cr-hud-rate-tag" id="rateValue">달성 0%</span>
+            <span id="distanceValue" hidden>0m</span>
+          </div>
+        </div>
+
+        <div class="cr-hud-center">
+          <div class="cr-hud-coin">
+            <span>🪙</span>
+            <strong id="coinValue">0</strong>
+          </div>
           <div class="combo-badge" id="comboBadge" hidden>COMBO x1</div>
         </div>
 
-        <div class="hud-right">
-          <div class="hud-buttons">
-            <button class="icon-btn" id="bgmBtn" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
-            <button class="icon-btn" id="muteBtn" type="button" title="전체 사운드 켜기/끄기" aria-label="전체 사운드 켜기/끄기">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-              </svg>
-            </button>
-            <button class="icon-btn" id="pauseBtn" type="button" title="일시정지 (P / Esc)" aria-label="일시정지">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="M6 5h4v14H6zm8 0h4v14h-4z"/>
-              </svg>
-            </button>
+        <div class="cr-hud-right">
+          <div class="cr-hud-score-row">
+            <div class="cr-hud-score" id="scoreBox">
+              <span class="cr-score-ico">🎵</span>
+              <strong id="scoreValue">0</strong>
+            </div>
+            <button class="cr-pause-circle" id="pauseBtn" type="button" title="일시정지 (P / Esc)" aria-label="일시정지">⏸</button>
+            <button id="bgmBtn" type="button" hidden>♪</button>
+            <button id="muteBtn" type="button" hidden>🔊</button>
           </div>
-          <!-- 활성 아이템 버프 바 -->
+          <div class="cr-next-target" id="hudNextTarget" hidden>
+            <small>다음목표</small>
+            <strong id="hudNextTargetRank">1등</strong>
+            <span id="hudNextTargetScore">0</span>
+          </div>
           <div class="buff-list" id="buffList"></div>
         </div>
       </header>
 
-      <!-- 하단 쿠키런 스타일 양손 조작 버튼 (설정에서 좌/우 반전 가능) -->
-      <div class="touch-controls" id="touchControls" hidden>
-        <button class="ctrl-btn ctrl-jump" id="jumpBtn" type="button" aria-label="점프">
-          <span class="ctrl-gloss" aria-hidden="true"></span>
-          <span class="ctrl-icon" id="jumpBtnIcon" aria-hidden="true">▲</span>
-          <span class="ctrl-main" id="jumpBtnMain">JUMP</span>
-          <span class="ctrl-sub" id="jumpBtnSub">Space / ↑ (2단)</span>
+      <!-- 하단 클래식 쿠키런 반투명 유리 타원 Jump / Slide 버튼 -->
+      <div class="touch-controls cr-touch-controls" id="touchControls" hidden>
+        <button class="ctrl-btn ctrl-jump cr-glass-btn" id="jumpBtn" type="button" aria-label="점프">
+          <span class="ctrl-main" id="jumpBtnMain">Jump</span>
+          <span id="jumpBtnIcon" hidden>▲</span>
+          <span id="jumpBtnSub" hidden>2단</span>
         </button>
-        <button class="ctrl-btn ctrl-slide" id="slideBtn" type="button" aria-label="슬라이드">
-          <span class="ctrl-gloss" aria-hidden="true"></span>
-          <span class="ctrl-icon" aria-hidden="true">▼</span>
-          <span class="ctrl-main">SLIDE</span>
-          <span class="ctrl-sub">↓ / Shift (유지)</span>
+        <button class="ctrl-btn ctrl-slide cr-glass-btn" id="slideBtn" type="button" aria-label="슬라이드">
+          <span class="ctrl-main">Slide</span>
         </button>
       </div>
 
@@ -292,29 +274,17 @@
         </div>
       </section>
 
-      <!-- 일시정지 오버레이 -->
-      <section class="overlay" id="pauseOverlay" hidden>
-        <div class="card modal-card">
-          <div class="card-trim" aria-hidden="true"></div>
-          <h2>잠시 쉬어가는 중</h2>
-          <p class="modal-desc">숨을 고르고 다시 다윗과 함께 달려볼까요?</p>
-          <div class="pause-sound-row">
-            <button class="secondary-btn btn-sm" id="pauseBgmToggleBtn" type="button">🎵 BGM 켜짐</button>
-            <button class="secondary-btn btn-sm" id="pauseSfxToggleBtn" type="button">🔊 효과음 켜짐</button>
-          </div>
-          <div style="margin-bottom:10px;">
-            <button class="secondary-btn btn-sm" id="pauseHandBtn" type="button" style="width:100%;">🖐️ 조작 위치: 오른손잡이 (우측 하단)</button>
-          </div>
-          <div class="modal-actions">
-            <button class="primary-btn" id="resumeBtn" type="button">
-              <span class="btn-gloss" aria-hidden="true"></span>
-              <span class="btn-label">계속 달리기</span>
-            </button>
-            <button class="secondary-btn" id="restartFromPauseBtn" type="button">처음부터 다시</button>
-            <div class="pause-sub-actions">
-              <button class="secondary-btn" id="stagesFromPauseBtn" type="button">🗺️ 스테이지</button>
-              <button class="secondary-btn" id="homeFromPauseBtn" type="button">🏠 로비로</button>
-            </div>
+      <!-- 클래식 쿠키런 심플 일시정지 오버레이 -->
+      <section class="overlay cr-pause-overlay" id="pauseOverlay" hidden>
+        <div class="cr-pause-stack">
+          <button class="cr-pause-pill cr-pause-continue" id="resumeBtn" type="button">계속하기</button>
+          <button class="cr-pause-pill cr-pause-quit" id="homeFromPauseBtn" type="button">그만하기</button>
+          <div class="cr-pause-mini-row">
+            <button class="cr-pause-mini" id="restartFromPauseBtn" type="button">🔄 다시시작</button>
+            <button class="cr-pause-mini" id="stagesFromPauseBtn" type="button">🗺️ 스테이지</button>
+            <button class="cr-pause-mini" id="pauseBgmToggleBtn" type="button">🎵 BGM</button>
+            <button class="cr-pause-mini" id="pauseSfxToggleBtn" type="button">🔊 소리</button>
+            <button class="cr-pause-mini" id="pauseHandBtn" type="button">🖐️ 좌/우</button>
           </div>
         </div>
       </section>
@@ -627,6 +597,6 @@
   <script src="src/patterns.js?v=20261218f"></script>
   <script src="src/renderer.js?v=20261218f"></script>
   <script src="src/editor.js?v=20261218f"></script>
-  <script src="src/game.js?v=20261218f"></script>
+  <script src="src/game.js?v=20261218i"></script>
 </body>
 </html>
