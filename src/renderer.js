@@ -1205,13 +1205,7 @@
       } else if (state.graceTime > 0 || state.wingsTime > 0) {
         spriteKey = 'david_doublejump';
       } else if (!p.onGround) {
-        if (p.jumpsUsed >= 2) {
-          spriteKey = 'david_doublejump';
-        } else if (p.vy > 190 && this.isReady('david_fall')) {
-          spriteKey = 'david_fall';
-        } else {
-          spriteKey = 'david_jump';
-        }
+        spriteKey = p.jumpsUsed >= 2 ? 'david_doublejump' : 'david_jump';
       } else {
         const runFrames = ['david_run1', 'david_run2', 'david_run3', 'david_run4'];
         const frameIdx = Math.floor(state.time * 12) % runFrames.length;
