@@ -57,14 +57,23 @@
       this.patterns = new global.BibleRunPatterns(CONFIG.groundY);
       this.chartStore = global.BibleRunChart ? new global.BibleRunChart.RhythmChartStore() : null;
       this.progress = global.BibleRunProgress ? new global.BibleRunProgress.ProgressStore() : null;
+      this.account = global.BibleRunAccount ? new global.BibleRunAccount.AccountStore() : null;
       this.editor = null;
       this.selectedEpisodeId = 'ep1_david';
       this.selectedChapterId = 'ch1_pasture';
       this.selectedMannaId = 'david';
       this.selectedClosetTab = 'skins';
       this.selectedJournalTab = 'missions';
+      this.selectedRankingTab = 'weekly';
       this.activeCutscene = null;
       this.pendingNextStageId = null;
+      this.tutorialTimer = null;
+
+      if (this.progress && this.account) {
+        this.progress.setOnSave((data) => {
+          this.account.saveAccountProgress(data, this.bestScore);
+        });
+      }
 
       this.ui = {
         hud: document.getElementById('hud'),
@@ -99,6 +108,46 @@
         jumpBtnSub: document.getElementById('jumpBtnSub'),
         slideBtn: document.getElementById('slideBtn'),
         startOverlay: document.getElementById('startOverlay'),
+        splashOverlay: document.getElementById('splashOverlay'),
+        splashStartBtn: document.getElementById('splashStartBtn'),
+        loginOverlay: document.getElementById('loginOverlay'),
+        loginForm: document.getElementById('loginForm'),
+        loginNameInput: document.getElementById('loginNameInput'),
+        loginPinInput: document.getElementById('loginPinInput'),
+        loginErrorMsg: document.getElementById('loginErrorMsg'),
+        loginSavedRow: document.getElementById('loginSavedRow'),
+        loginSavedChips: document.getElementById('loginSavedChips'),
+        lobbyProfileBtn: document.getElementById('lobbyProfileBtn'),
+        lobbyPlayerName: document.getElementById('lobbyPlayerName'),
+        lobbyPetBadge: document.getElementById('lobbyPetBadge'),
+        lobbyPetIcon: document.getElementById('lobbyPetIcon'),
+        lobbyPetLv: document.getElementById('lobbyPetLv'),
+        lobbyPetName: document.getElementById('lobbyPetName'),
+        lobbyRankCard: document.getElementById('lobbyRankCard'),
+        lobbyRankSummary: document.getElementById('lobbyRankSummary'),
+        openRankingBtn: document.getElementById('openRankingBtn'),
+        openSettingsBtn: document.getElementById('openSettingsBtn'),
+        rankingOverlay: document.getElementById('rankingOverlay'),
+        closeRankingBtn: document.getElementById('closeRankingBtn'),
+        rankingTabs: document.getElementById('rankingTabs'),
+        rankingList: document.getElementById('rankingList'),
+        rankingSyncBadge: document.getElementById('rankingSyncBadge'),
+        rankingSubtitle: document.getElementById('rankingSubtitle'),
+        settingsOverlay: document.getElementById('settingsOverlay'),
+        closeSettingsBtn: document.getElementById('closeSettingsBtn'),
+        settingsAccountName: document.getElementById('settingsAccountName'),
+        settingsSwitchAccountBtn: document.getElementById('settingsSwitchAccountBtn'),
+        settingsBgmBtn: document.getElementById('settingsBgmBtn'),
+        settingsSfxBtn: document.getElementById('settingsSfxBtn'),
+        settingsExportBtn: document.getElementById('settingsExportBtn'),
+        settingsImportBtn: document.getElementById('settingsImportBtn'),
+        settingsImportFile: document.getElementById('settingsImportFile'),
+        openEditorSettingsBtn: document.getElementById('openEditorSettingsBtn'),
+        pauseBgmToggleBtn: document.getElementById('pauseBgmToggleBtn'),
+        pauseSfxToggleBtn: document.getElementById('pauseSfxToggleBtn'),
+        homeFromPauseBtn: document.getElementById('homeFromPauseBtn'),
+        tutorialToast: document.getElementById('tutorialToast'),
+        resultRivalBanner: document.getElementById('resultRivalBanner'),
         pauseOverlay: document.getElementById('pauseOverlay'),
         gameOverOverlay: document.getElementById('gameOverOverlay'),
         stageSelectOverlay: document.getElementById('stageSelectOverlay'),
@@ -164,8 +213,18 @@
       };
 
       this.bestScore = this.loadBestScore();
+      if (this.account && this.account.isLoggedIn()) {
+        const acc = this.account.getCurrentAccount();
+        if (acc && acc.progress && this.progress) {
+          this.progress.replaceData(acc.progress, true);
+        }
+        if (acc && acc.bestScore > this.bestScore) {
+          this.bestScore = acc.bestScore;
+        }
+      }
       this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
       this.updateTitleSummary();
+      this.syncSoundButtons();
 
       this.input = {
         jumpHeld: false,
@@ -301,6 +360,80 @@
       if (this.ui.cutsceneNextBtn) this.ui.cutsceneNextBtn.addEventListener('click', () => { this.audio.playClick(); this.advanceCutscene(); });
       if (this.ui.cutsceneSkipBtn) this.ui.cutsceneSkipBtn.addEventListener('click', () => { this.audio.playClick(); this.finishCutscene(); });
       if (this.ui.stagesFromPauseBtn) this.ui.stagesFromPauseBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); this.openStageSelect(); });
+      if (this.ui.homeFromPauseBtn) this.ui.homeFromPauseBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); });
+      if (this.ui.pauseBgmToggleBtn) {
+        this.ui.pauseBgmToggleBtn.addEventListener('click', () => {
+          this.audio.toggleBgm();
+          this.syncSoundButtons();
+        });
+      }
+      if (this.ui.pauseSfxToggleBtn) {
+        this.ui.pauseSfxToggleBtn.addEventListener('click', () => {
+          this.audio.toggleMute();
+          this.syncSoundButtons();
+        });
+      }
+      if (this.ui.splashOverlay) {
+        this.ui.splashOverlay.addEventListener('click', () => this.enterFromSplash());
+      }
+      if (this.ui.loginForm) {
+        this.ui.loginForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.handleLoginSubmit();
+        });
+      }
+      if (this.ui.lobbyProfileBtn) this.ui.lobbyProfileBtn.addEventListener('click', () => { this.audio.playClick(); this.openSettings(); });
+      if (this.ui.lobbyPetBadge) {
+        this.ui.lobbyPetBadge.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedClosetTab = 'pets';
+          this.openCloset();
+        });
+      }
+      if (this.ui.lobbyRankCard) this.ui.lobbyRankCard.addEventListener('click', () => { this.audio.playClick(); this.openRanking(); });
+      if (this.ui.openRankingBtn) this.ui.openRankingBtn.addEventListener('click', () => { this.audio.playClick(); this.openRanking(); });
+      if (this.ui.closeRankingBtn) this.ui.closeRankingBtn.addEventListener('click', () => { this.audio.playClick(); this.closeRanking(); });
+      if (this.ui.openSettingsBtn) this.ui.openSettingsBtn.addEventListener('click', () => { this.audio.playClick(); this.openSettings(); });
+      if (this.ui.closeSettingsBtn) this.ui.closeSettingsBtn.addEventListener('click', () => { this.audio.playClick(); this.closeSettings(); });
+      if (this.ui.settingsBgmBtn) {
+        this.ui.settingsBgmBtn.addEventListener('click', () => {
+          this.audio.toggleBgm();
+          this.syncSoundButtons();
+        });
+      }
+      if (this.ui.settingsSfxBtn) {
+        this.ui.settingsSfxBtn.addEventListener('click', () => {
+          this.audio.toggleMute();
+          this.syncSoundButtons();
+        });
+      }
+      if (this.ui.settingsSwitchAccountBtn) {
+        this.ui.settingsSwitchAccountBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          if (this.account) this.account.logout();
+          this.closeSettings();
+          this.openLogin();
+        });
+      }
+      if (this.ui.settingsExportBtn) this.ui.settingsExportBtn.addEventListener('click', () => { this.audio.playClick(); this.exportBackup(); });
+      if (this.ui.settingsImportBtn && this.ui.settingsImportFile) {
+        this.ui.settingsImportBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.ui.settingsImportFile.value = '';
+          this.ui.settingsImportFile.click();
+        });
+        this.ui.settingsImportFile.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) this.importBackupFile(file);
+        });
+      }
+      if (this.ui.openEditorSettingsBtn) {
+        this.ui.openEditorSettingsBtn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.closeSettings();
+          this.openEditor();
+        });
+      }
       if (this.ui.resultStagesBtn) this.ui.resultStagesBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); this.openStageSelect(); });
       if (this.ui.closeStageSelectBtn) this.ui.closeStageSelectBtn.addEventListener('click', () => { this.audio.playClick(); this.closeStageSelect(); });
       if (this.ui.closeClosetBtn) this.ui.closeClosetBtn.addEventListener('click', () => { this.audio.playClick(); this.closeCloset(); });
@@ -335,19 +468,28 @@
       });
 
       this.ui.bgmBtn.addEventListener('click', () => {
-        const enabled = this.audio.toggleBgm();
-        this.ui.bgmBtn.classList.toggle('muted', !enabled);
+        this.audio.toggleBgm();
+        this.syncSoundButtons();
       });
 
       this.ui.muteBtn.addEventListener('click', () => {
-        const muted = this.audio.toggleMute();
-        this.ui.muteBtn.classList.toggle('muted', muted);
-        this.ui.muteBtn.innerHTML = muted
-          ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
-          : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+        this.audio.toggleMute();
+        this.syncSoundButtons();
       });
 
       global.addEventListener('keydown', (e) => {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+        if (this.ui.splashOverlay && !this.ui.splashOverlay.hidden) {
+          if (e.code === 'Space' || e.code === 'Enter') {
+            e.preventDefault();
+            this.enterFromSplash();
+          }
+          return;
+        }
+        if (this.ui.loginOverlay && !this.ui.loginOverlay.hidden) return;
+
         if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
 
         if (e.code === 'KeyE' && (this.state.mode === 'title' || this.state.mode === 'playing' || this.state.mode === 'paused')) {
@@ -363,12 +505,16 @@
           (this.ui.stageSelectOverlay && !this.ui.stageSelectOverlay.hidden) ||
           (this.ui.closetOverlay && !this.ui.closetOverlay.hidden) ||
           (this.ui.journalOverlay && !this.ui.journalOverlay.hidden) ||
+          (this.ui.rankingOverlay && !this.ui.rankingOverlay.hidden) ||
+          (this.ui.settingsOverlay && !this.ui.settingsOverlay.hidden) ||
           (this.ui.cutsceneOverlay && !this.ui.cutsceneOverlay.hidden)
         ) {
           if (e.code === 'Escape') {
             this.closeStageSelect();
             this.closeCloset();
             this.closeJournal();
+            this.closeRanking();
+            this.closeSettings();
             if (this.activeCutscene) this.finishCutscene();
           } else if (this.activeCutscene && (e.code === 'Space' || e.code === 'Enter')) {
             this.advanceCutscene();
@@ -546,12 +692,16 @@
         this.ensureRhythmSpawned(0);
       }
 
+      if (this.ui.splashOverlay) this.ui.splashOverlay.hidden = true;
+      if (this.ui.loginOverlay) this.ui.loginOverlay.hidden = true;
       this.ui.startOverlay.hidden = true;
       this.ui.pauseOverlay.hidden = true;
       this.ui.gameOverOverlay.hidden = true;
       if (this.ui.stageSelectOverlay) this.ui.stageSelectOverlay.hidden = true;
       if (this.ui.closetOverlay) this.ui.closetOverlay.hidden = true;
       if (this.ui.journalOverlay) this.ui.journalOverlay.hidden = true;
+      if (this.ui.rankingOverlay) this.ui.rankingOverlay.hidden = true;
+      if (this.ui.settingsOverlay) this.ui.settingsOverlay.hidden = true;
       if (this.ui.cutsceneOverlay) this.ui.cutsceneOverlay.hidden = true;
       this.ui.hud.hidden = false;
       this.ui.touchControls.hidden = false;
@@ -563,6 +713,11 @@
         this.showStageBanner(`${entry.episode.title} · ${entry.stage.code}`, entry.stage.title);
       } else {
         this.showStageBanner('STAGE 1-1', '푸른 초장의 아침');
+      }
+      if (!isEditorTest && this.progress && !this.progress.data.seenTutorial) {
+        this.progress.data.seenTutorial = true;
+        this.progress.save();
+        this.showTutorialToast();
       }
       this.updateGraceSlotsUI();
       this.updateHud();
@@ -584,14 +739,246 @@
       this.state = this.createInitialState('title');
       this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
       this.updateTitleSummary();
+      if (this.ui.splashOverlay) this.ui.splashOverlay.hidden = true;
+      if (this.ui.loginOverlay) this.ui.loginOverlay.hidden = true;
       this.ui.startOverlay.hidden = false;
       this.ui.pauseOverlay.hidden = true;
       this.ui.gameOverOverlay.hidden = true;
       if (this.ui.stageSelectOverlay) this.ui.stageSelectOverlay.hidden = true;
       if (this.ui.closetOverlay) this.ui.closetOverlay.hidden = true;
+      if (this.ui.journalOverlay) this.ui.journalOverlay.hidden = true;
+      if (this.ui.rankingOverlay) this.ui.rankingOverlay.hidden = true;
+      if (this.ui.settingsOverlay) this.ui.settingsOverlay.hidden = true;
+      if (this.ui.tutorialToast) this.ui.tutorialToast.hidden = true;
       this.ui.hud.hidden = true;
       this.ui.touchControls.hidden = true;
       this.ui.stageBanner.hidden = true;
+    }
+
+    enterFromSplash() {
+      this.audio.ensureContext();
+      this.audio.playClick();
+      if (this.ui.splashOverlay) this.ui.splashOverlay.hidden = true;
+      if (this.account && !this.account.isLoggedIn()) {
+        this.openLogin();
+      } else {
+        this.showTitle();
+      }
+    }
+
+    openLogin() {
+      if (!this.ui.loginOverlay) {
+        this.showTitle();
+        return;
+      }
+      this.ui.startOverlay.hidden = true;
+      if (this.ui.splashOverlay) this.ui.splashOverlay.hidden = true;
+      this.ui.loginOverlay.hidden = false;
+      if (this.ui.loginErrorMsg) {
+        this.ui.loginErrorMsg.hidden = true;
+        this.ui.loginErrorMsg.textContent = '';
+      }
+      if (this.ui.loginPinInput) this.ui.loginPinInput.value = '';
+
+      if (this.account && this.ui.loginSavedRow && this.ui.loginSavedChips) {
+        const names = this.account.getSavedUserNames();
+        this.ui.loginSavedRow.hidden = names.length === 0;
+        this.ui.loginSavedChips.innerHTML = '';
+        for (const nm of names.slice(0, 6)) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'saved-user-chip';
+          btn.textContent = nm;
+          btn.addEventListener('click', () => {
+            this.audio.playClick();
+            if (this.ui.loginNameInput) this.ui.loginNameInput.value = nm;
+            if (this.ui.loginPinInput) this.ui.loginPinInput.focus();
+          });
+          this.ui.loginSavedChips.appendChild(btn);
+        }
+      }
+      if (this.ui.loginNameInput) {
+        this.ui.loginNameInput.focus();
+      }
+    }
+
+    async handleLoginSubmit() {
+      if (!this.account) {
+        this.showTitle();
+        return;
+      }
+      const nameVal = this.ui.loginNameInput ? this.ui.loginNameInput.value : '';
+      const pinVal = this.ui.loginPinInput ? this.ui.loginPinInput.value : '';
+      const defaultData = this.progress ? this.progress.createDefaultData() : null;
+      const res = await this.account.loginOrRegister(nameVal, pinVal, defaultData);
+      if (!res.ok) {
+        if (this.ui.loginErrorMsg) {
+          this.ui.loginErrorMsg.textContent = res.error || '로그인에 실패했어요.';
+          this.ui.loginErrorMsg.hidden = false;
+        }
+        return;
+      }
+      this.audio.playPowerup();
+      if (this.progress) {
+        if (res.account && res.account.progress) {
+          this.progress.replaceData(res.account.progress, true);
+        } else {
+          this.progress.resetData();
+        }
+      }
+      this.bestScore = (res.account && res.account.bestScore) || 0;
+      this.saveBestScore(this.bestScore);
+      this.showTitle();
+    }
+
+    showTutorialToast() {
+      if (!this.ui.tutorialToast) return;
+      this.ui.tutorialToast.hidden = false;
+      if (this.tutorialTimer) clearTimeout(this.tutorialTimer);
+      this.tutorialTimer = setTimeout(() => {
+        if (this.ui.tutorialToast) this.ui.tutorialToast.hidden = true;
+      }, 4200);
+    }
+
+    syncSoundButtons() {
+      const bgmOn = this.audio.bgmEnabled !== false;
+      const muted = Boolean(this.audio.muted);
+      if (this.ui.bgmBtn) this.ui.bgmBtn.classList.toggle('muted', !bgmOn);
+      if (this.ui.muteBtn) {
+        this.ui.muteBtn.classList.toggle('muted', muted);
+        this.ui.muteBtn.innerHTML = muted
+          ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+      }
+      if (this.ui.pauseBgmToggleBtn) this.ui.pauseBgmToggleBtn.textContent = bgmOn ? '🎵 BGM 켜짐' : '🔇 BGM 꺼짐';
+      if (this.ui.pauseSfxToggleBtn) this.ui.pauseSfxToggleBtn.textContent = !muted ? '🔊 효과음 켜짐' : '🔇 전체 음소거';
+      if (this.ui.settingsBgmBtn) {
+        this.ui.settingsBgmBtn.textContent = bgmOn ? 'ON' : 'OFF';
+        this.ui.settingsBgmBtn.className = `toggle-pill ${bgmOn ? 'on' : 'off'}`;
+      }
+      if (this.ui.settingsSfxBtn) {
+        this.ui.settingsSfxBtn.textContent = !muted ? 'ON' : 'OFF';
+        this.ui.settingsSfxBtn.className = `toggle-pill ${!muted ? 'on' : 'off'}`;
+      }
+    }
+
+    openRanking() {
+      if (!this.ui.rankingOverlay) return;
+      this.ui.rankingOverlay.hidden = false;
+      this.renderRanking();
+    }
+
+    closeRanking() {
+      if (this.ui.rankingOverlay) this.ui.rankingOverlay.hidden = true;
+    }
+
+    async renderRanking() {
+      if (!this.account || !this.ui.rankingTabs || !this.ui.rankingList) return;
+      const tabs = [
+        { id: 'weekly', label: '🔥 주간 랭킹' },
+        { id: '1-1', label: '1-1' },
+        { id: '1-2', label: '1-2' },
+        { id: '1-3', label: '1-3' },
+        { id: '1-4', label: '1-4' },
+        { id: '1-FULL', label: '1-FULL' }
+      ];
+      if (this.ui.rankingSyncBadge) {
+        this.ui.rankingSyncBadge.textContent = this.account.isCloudEnabled() ? '☁️ 실시간 랭킹' : '📱 로컬 랭킹';
+      }
+      if (this.ui.rankingSubtitle) {
+        const wk = global.BibleRunAccount ? global.BibleRunAccount.getWeekKey() : '';
+        this.ui.rankingSubtitle.textContent =
+          this.selectedRankingTab === 'weekly'
+            ? `${wk} 주간 최고 점수 순위 (매주 월요일 초기화)`
+            : `${this.selectedRankingTab} 스테이지 최고 점수 순위`;
+      }
+
+      this.ui.rankingTabs.innerHTML = '';
+      for (const t of tabs) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `tab-pill${t.id === this.selectedRankingTab ? ' active' : ''}`;
+        btn.textContent = t.label;
+        btn.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedRankingTab = t.id;
+          this.renderRanking();
+        });
+        this.ui.rankingTabs.appendChild(btn);
+      }
+
+      const list = await this.account.getLeaderboard(this.selectedRankingTab);
+      const myKey = this.account.currentUser ? this.account.currentUser.key : null;
+      if (!list || list.length === 0) {
+        this.ui.rankingList.innerHTML = '<div class="rank-empty">아직 등록된 기록이 없어요! 첫 번째 1위에 도전해 보세요 🏃‍♂️✨</div>';
+        return;
+      }
+
+      const medal = (r) => (r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `${r}위`);
+      this.ui.rankingList.innerHTML = list
+        .map((row) => {
+          const isMe = myKey && row.key === myKey;
+          const rankClass = row.rank <= 3 ? ` rank-${row.rank}` : '';
+          const starsTxt = row.stars > 0 ? '★'.repeat(row.stars) : '';
+          return `
+            <div class="rank-row${rankClass}${isMe ? ' rank-me' : ''}">
+              <span class="rank-pos">${medal(row.rank)}</span>
+              <span class="rank-name">${row.name}${isMe ? '<small>(나)</small>' : ''}</span>
+              <span class="rank-meta">${row.stageId || ''} ${starsTxt}</span>
+              <strong class="rank-score">${Number(row.score || 0).toLocaleString()}</strong>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    openSettings() {
+      if (!this.ui.settingsOverlay) return;
+      this.syncSoundButtons();
+      if (this.ui.settingsAccountName) {
+        const acc = this.account ? this.account.getCurrentAccount() : null;
+        this.ui.settingsAccountName.textContent = acc
+          ? `${acc.name} (${this.account.isCloudEnabled() ? '☁️ 클라우드 동기화' : '📱 기기 저장'})`
+          : '로그인 안 됨';
+      }
+      this.ui.settingsOverlay.hidden = false;
+    }
+
+    closeSettings() {
+      if (this.ui.settingsOverlay) this.ui.settingsOverlay.hidden = true;
+    }
+
+    exportBackup() {
+      if (!this.account || !this.progress) return;
+      const jsonStr = this.account.exportBackupCode(this.progress.data);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const acc = this.account.getCurrentAccount();
+      a.href = url;
+      a.download = `bible-run-backup-${acc ? acc.name : 'player'}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    importBackupFile(file) {
+      if (!this.account || !this.progress) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = this.account.importBackupCode(reader.result);
+        if (!res.ok) {
+          alert(res.error);
+          return;
+        }
+        this.progress.replaceData(res.progress);
+        if (res.bestScore > this.bestScore) {
+          this.bestScore = res.bestScore;
+          this.saveBestScore(this.bestScore);
+        }
+        this.updateTitleSummary();
+        alert('백업 기록을 성공적으로 불러왔어요!');
+      };
+      reader.readAsText(file);
     }
 
     updateTitleSummary() {
@@ -599,19 +986,41 @@
       const entry = this.progress.getSelectedStageEntry();
       const loadout = this.progress.getActiveLoadout();
       const stars = this.progress.getTotalStars();
-      if (this.ui.titleMannaName) {
-        this.ui.titleMannaName.innerHTML = `${loadout.manna.name} Lv.${loadout.mannaLevel} <small id="titleSkinName" style="font-weight:700;opacity:0.75;">(${loadout.skin.name} · ${loadout.pet.icon} ${loadout.pet.name} Lv.${loadout.petLevel})</small>`;
+      const acc = this.account ? this.account.getCurrentAccount() : null;
+      if (this.ui.lobbyPlayerName) {
+        this.ui.lobbyPlayerName.textContent = acc ? acc.name : '다윗 주자';
       }
+      if (this.ui.titleMannaName) {
+        this.ui.titleMannaName.textContent = `${loadout.manna.name} Lv.${loadout.mannaLevel}`;
+      }
+      if (this.ui.titleSkinName) {
+        this.ui.titleSkinName.textContent = loadout.skin.name;
+      }
+      if (this.ui.lobbyPetIcon) this.ui.lobbyPetIcon.textContent = loadout.pet.icon;
+      if (this.ui.lobbyPetLv) this.ui.lobbyPetLv.textContent = `Lv.${loadout.petLevel}`;
+      if (this.ui.lobbyPetName) this.ui.lobbyPetName.textContent = `${loadout.pet.icon} ${loadout.pet.name}`;
       if (this.ui.titleSelectedStageDesc && entry) {
         this.ui.titleSelectedStageDesc.textContent = `${entry.episode.title} · ${entry.stage.code} ${entry.stage.title}`;
       }
       if (this.ui.titleTalents) this.ui.titleTalents.textContent = this.progress.data.talents.toLocaleString();
       if (this.ui.titleStars) this.ui.titleStars.textContent = `${stars.earned}/${stars.max}`;
       if (this.ui.startBtnLabel && entry) {
-        this.ui.startBtnLabel.textContent = `${entry.stage.code} 믿음의 경주 시작!`;
+        this.ui.startBtnLabel.textContent = `▶ ${entry.stage.code} 달리기!`;
       }
       if (this.ui.missionNotifyDot) {
         this.ui.missionNotifyDot.hidden = this.progress.getClaimableMissionCount() <= 0;
+      }
+      if (this.ui.lobbyRankSummary && this.account) {
+        const weekly = this.account.getLocalLeaderboard('weekly');
+        const myKey = this.account.currentUser ? this.account.currentUser.key : null;
+        const myRow = myKey ? weekly.find((r) => r.key === myKey) : null;
+        if (myRow) {
+          this.ui.lobbyRankSummary.textContent = `내 순위 ${myRow.rank}위 · ${myRow.score.toLocaleString()}점`;
+        } else if (weekly.length > 0) {
+          this.ui.lobbyRankSummary.textContent = `현재 1위 ${weekly[0].name} (${weekly[0].score.toLocaleString()}점)`;
+        } else {
+          this.ui.lobbyRankSummary.textContent = '첫 기록에 도전해 보세요!';
+        }
       }
     }
 
@@ -2040,6 +2449,22 @@
         : `${s.coins.toLocaleString()}개`;
       this.ui.finalBest.textContent = this.bestScore.toLocaleString();
       this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
+      if (this.account && this.account.isLoggedIn()) {
+        const rival = this.account.submitScore({
+          stageId: stage ? stage.id : '1-1',
+          score: finalScore,
+          stars: clearRes.stars,
+          rate,
+          cleared: true
+        });
+        if (this.progress) this.account.saveAccountProgress(this.progress.data, this.bestScore);
+        if (this.ui.resultRivalBanner) {
+          this.ui.resultRivalBanner.textContent = rival ? rival.message : '';
+          this.ui.resultRivalBanner.hidden = !rival;
+        }
+      } else if (this.ui.resultRivalBanner) {
+        this.ui.resultRivalBanner.hidden = true;
+      }
       this.updateTitleSummary();
     }
 
@@ -2093,6 +2518,22 @@
       this.ui.finalCoins.textContent = `${s.coins.toLocaleString()}개`;
       this.ui.finalBest.textContent = this.bestScore.toLocaleString();
       this.ui.startBestScore.textContent = this.bestScore.toLocaleString();
+      if (this.account && this.account.isLoggedIn() && finalScore > 0) {
+        const rival = this.account.submitScore({
+          stageId: stage ? stage.id : '1-1',
+          score: finalScore,
+          stars: 0,
+          rate,
+          cleared: false
+        });
+        if (this.progress) this.account.saveAccountProgress(this.progress.data, this.bestScore);
+        if (this.ui.resultRivalBanner) {
+          this.ui.resultRivalBanner.textContent = rival ? rival.message : '';
+          this.ui.resultRivalBanner.hidden = !rival;
+        }
+      } else if (this.ui.resultRivalBanner) {
+        this.ui.resultRivalBanner.hidden = true;
+      }
       this.updateTitleSummary();
     }
 

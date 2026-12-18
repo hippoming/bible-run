@@ -24,6 +24,13 @@
         <strong class="stage-banner-title" id="stageBannerTitle">에덴의 동산</strong>
       </div>
 
+      <!-- 첫 플레이 조작 가이드 토스트 -->
+      <div class="tutorial-toast" id="tutorialToast" hidden>
+        <span>◀ 왼쪽 <b>JUMP</b> (2단 점프)</span>
+        <span class="tutorial-sep">·</span>
+        <span>▶ 오른쪽 <b>SLIDE</b> (꾹 유지)</span>
+      </div>
+
       <!-- 상단 HUD -->
       <header class="hud" id="hud" hidden>
         <div class="hud-left">
@@ -86,7 +93,6 @@
 
         <div class="hud-right">
           <div class="hud-buttons">
-            <button class="icon-btn" id="editorHudBtn" type="button" title="관리자 모드 · 채보 편집 (E)" aria-label="관리자 모드">⚙️</button>
             <button class="icon-btn" id="bgmBtn" type="button" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기">♪</button>
             <button class="icon-btn" id="muteBtn" type="button" title="전체 사운드 켜기/끄기" aria-label="전체 사운드 켜기/끄기">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
@@ -120,64 +126,137 @@
         </button>
       </div>
 
-      <!-- 타이틀 오버레이 -->
-      <section class="overlay title-overlay" id="startOverlay">
-        <div class="title-hero">
+      <!-- ① 쿠키런 스타일 타이틀 스플래시 (터치하여 시작) -->
+      <section class="overlay splash-overlay" id="splashOverlay">
+        <div class="splash-content">
           <div class="ribbon-tag">BIBLE RUNNER ADVENTURE</div>
-          <h1 class="game-title">
+          <h1 class="game-title splash-title">
             <span class="title-main">바이블런</span>
             <span class="title-sub">BIBLE RUN</span>
           </h1>
+          <p class="splash-tagline">찬양에 맞춰 달리는 믿음의 경주</p>
+          <button class="splash-touch-pill" id="splashStartBtn" type="button">
+            ✨ 화면을 터치하여 시작하세요 ✨
+          </button>
+        </div>
+      </section>
+
+      <!-- ② 이름 + 4자리 PIN 로그인 모달 -->
+      <section class="overlay modal-overlay" id="loginOverlay" hidden>
+        <div class="card modal-card login-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="login-head">
+            <div class="login-badge">🔐 간편 로그인</div>
+            <h2>이름과 4자리 PIN 입력</h2>
+            <p class="modal-sub">처음 입력하면 바로 계정이 만들어지고, 기록과 랭킹이 자동 저장돼요!</p>
+          </div>
+
+          <div class="login-saved-row" id="loginSavedRow" hidden>
+            <span class="login-saved-label">이 기기 최근 주자</span>
+            <div class="login-saved-chips" id="loginSavedChips"></div>
+          </div>
+
+          <form class="login-form" id="loginForm" autocomplete="off">
+            <label class="login-field">
+              <span>이름 (닉네임)</span>
+              <input id="loginNameInput" type="text" maxlength="12" placeholder="예: 김다윗" required />
+            </label>
+            <label class="login-field">
+              <span>4자리 숫자 PIN</span>
+              <input id="loginPinInput" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="••••" required />
+            </label>
+            <p class="login-error" id="loginErrorMsg" hidden></p>
+            <button class="primary-btn login-submit-btn" id="loginSubmitBtn" type="submit">
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label">로비로 들어가기 ▶</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ③ 쿠키런 스타일 풀스크린 메인 로비 -->
+      <section class="overlay lobby-overlay" id="startOverlay" hidden>
+        <!-- 상단 리소스·프로필 바 -->
+        <div class="lobby-topbar">
+          <button class="lobby-profile-pill" id="lobbyProfileBtn" type="button" title="계정 및 설정">
+            <div class="lobby-profile-avatar">
+              <img id="titleAvatarImg" src="assets/david_portrait.png" alt="다윗 만나" />
+            </div>
+            <div class="lobby-profile-text">
+              <strong id="lobbyPlayerName">다윗 주자</strong>
+              <span id="titleMannaName">다윗 만나 Lv.1</span>
+            </div>
+          </button>
+
+          <div class="lobby-resources">
+            <div class="res-pill res-talents">
+              <span class="res-icon">🪙</span>
+              <strong id="titleTalents">0</strong>
+            </div>
+            <div class="res-pill res-stars">
+              <span class="res-icon">★</span>
+              <strong id="titleStars">0/12</strong>
+            </div>
+            <div class="res-pill res-best">
+              <span class="res-label">BEST</span>
+              <strong id="startBestScore">0</strong>
+            </div>
+            <button class="lobby-icon-btn" id="openSettingsBtn" type="button" title="설정" aria-label="설정">⚙️</button>
+          </div>
         </div>
 
-        <div class="card title-card">
-          <div class="card-trim" aria-hidden="true"></div>
-
-          <div class="character-profile">
-            <div class="character-avatar">
-              <img id="titleAvatarImg" src="assets/david_portrait.png" alt="다윗 만나 초상화" />
+        <!-- 중앙 오픈 히어로 스테이지 (다윗 + 장착 펫) -->
+        <div class="lobby-center-stage">
+          <div class="lobby-hero-showcase">
+            <div class="lobby-pet-float" id="lobbyPetBadge" title="장착 중인 펫">
+              <span class="lobby-pet-icon" id="lobbyPetIcon">🐑</span>
+              <span class="lobby-pet-lv" id="lobbyPetLv">Lv.1</span>
             </div>
-            <div class="character-info">
-              <strong id="titleMannaName">다윗 만나 <small id="titleSkinName" style="font-weight:700;opacity:0.75;">(목동 다윗)</small></strong>
-              <span id="titleSelectedStageDesc">EP.1 다윗 · 1-1 푸른 초장의 아침</span>
-            </div>
-            <div class="title-stats-pills">
-              <div class="best-pill pill-talents">
-                <small>달란트</small>
-                <strong id="titleTalents">0</strong>
-              </div>
-              <div class="best-pill">
-                <small>★ 별</small>
-                <strong id="titleStars">0/12</strong>
-              </div>
-              <div class="best-pill">
-                <small>BEST</small>
-                <strong id="startBestScore">0</strong>
-              </div>
+            <div class="lobby-nameplate">
+              <span id="titleSkinName">양치기 다윗</span>
+              <span class="lobby-nameplate-dot">·</span>
+              <span id="lobbyPetName">🐑 어린 양</span>
             </div>
           </div>
 
-          <div class="item-preview-row">
-            <span class="preview-pill pill-wings">🦅 독수리 날개 · 광속질주</span>
-            <span class="preview-pill pill-shield">🛡️ 믿음의 방패 · 거대돌파</span>
-            <span class="preview-pill pill-magnet">✨ 목자의 빛 · 자석</span>
+          <div class="lobby-quick-rank" id="lobbyRankCard" role="button" tabindex="0">
+            <span class="lobby-rank-label">🏆 이번 주 랭킹</span>
+            <strong id="lobbyRankSummary">첫 기록에 도전해 보세요!</strong>
           </div>
+        </div>
 
-          <div class="controls-guide">
-            <div class="guide-chip"><kbd>Space</kbd> / <kbd>↑</kbd> 점프·2단 점프</div>
-            <div class="guide-chip"><kbd>↓</kbd> / <kbd>Shift</kbd> 슬라이드</div>
-            <div class="guide-chip">★ 70% ★★ / 90% ★★★ 달성!</div>
-          </div>
-
-          <div class="title-actions-row">
-            <button class="primary-btn" id="startBtn" type="button" style="flex:1.4;">
-              <span class="btn-gloss" aria-hidden="true"></span>
-              <span class="btn-label" id="startBtnLabel">1-1 믿음의 경주 시작!</span>
+        <!-- 하단 쿠키런 스타일 액션 독 -->
+        <div class="lobby-bottombar">
+          <div class="lobby-menu-dock">
+            <button class="dock-btn dock-stages" id="openStagesBtn" type="button">
+              <span class="dock-gloss" aria-hidden="true"></span>
+              <span class="dock-ico">🗺️</span>
+              <span class="dock-txt">스테이지</span>
             </button>
-            <button class="secondary-btn" id="openStagesBtn" type="button">🗺️ 스테이지</button>
-            <button class="secondary-btn" id="openClosetBtn" type="button">👗 만나 · 펫</button>
-            <button class="secondary-btn" id="openJournalBtn" type="button">📖 말씀 · 미션<span class="notify-dot" id="missionNotifyDot" hidden></span></button>
-            <button class="secondary-btn" id="openEditorTitleBtn" type="button" title="찬양 채보 편집 (E)">⚙️ 관리자</button>
+            <button class="dock-btn dock-closet" id="openClosetBtn" type="button">
+              <span class="dock-gloss" aria-hidden="true"></span>
+              <span class="dock-ico">👗</span>
+              <span class="dock-txt">만나·펫</span>
+            </button>
+            <button class="dock-btn dock-journal" id="openJournalBtn" type="button">
+              <span class="dock-gloss" aria-hidden="true"></span>
+              <span class="dock-ico">📖</span>
+              <span class="dock-txt">말씀·미션</span>
+              <span class="notify-dot" id="missionNotifyDot" hidden></span>
+            </button>
+            <button class="dock-btn dock-ranking" id="openRankingBtn" type="button">
+              <span class="dock-gloss" aria-hidden="true"></span>
+              <span class="dock-ico">🏆</span>
+              <span class="dock-txt">랭킹</span>
+            </button>
+          </div>
+
+          <div class="lobby-play-cluster">
+            <div class="lobby-stage-pill" id="titleSelectedStageDesc">EP.1 다윗 · 1-1 푸른 초장의 아침</div>
+            <button class="primary-btn lobby-play-btn" id="startBtn" type="button">
+              <span class="btn-gloss" aria-hidden="true"></span>
+              <span class="btn-label" id="startBtnLabel">▶ 1-1 달리기!</span>
+            </button>
           </div>
         </div>
       </section>
@@ -188,13 +267,20 @@
           <div class="card-trim" aria-hidden="true"></div>
           <h2>잠시 쉬어가는 중</h2>
           <p class="modal-desc">숨을 고르고 다시 다윗과 함께 달려볼까요?</p>
+          <div class="pause-sound-row">
+            <button class="secondary-btn btn-sm" id="pauseBgmToggleBtn" type="button">🎵 BGM 켜짐</button>
+            <button class="secondary-btn btn-sm" id="pauseSfxToggleBtn" type="button">🔊 효과음 켜짐</button>
+          </div>
           <div class="modal-actions">
             <button class="primary-btn" id="resumeBtn" type="button">
               <span class="btn-gloss" aria-hidden="true"></span>
               <span class="btn-label">계속 달리기</span>
             </button>
             <button class="secondary-btn" id="restartFromPauseBtn" type="button">처음부터 다시</button>
-            <button class="secondary-btn" id="stagesFromPauseBtn" type="button">🗺️ 스테이지</button>
+            <div class="pause-sub-actions">
+              <button class="secondary-btn" id="stagesFromPauseBtn" type="button">🗺️ 스테이지</button>
+              <button class="secondary-btn" id="homeFromPauseBtn" type="button">🏠 로비로</button>
+            </div>
           </div>
         </div>
       </section>
@@ -224,6 +310,7 @@
           </div>
 
           <div class="unlock-banner" id="resultUnlockBanner" hidden></div>
+          <div class="rival-banner" id="resultRivalBanner" hidden></div>
 
           <div class="result-grid">
             <div class="result-stat">
@@ -357,6 +444,88 @@
         </div>
       </section>
 
+      <!-- 🏆 교회 랭킹 보드 오버레이 -->
+      <section class="overlay modal-overlay" id="rankingOverlay" hidden>
+        <div class="card modal-card closet-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="modal-header-row">
+            <div>
+              <h2>🏆 바이블런 명예의 전당</h2>
+              <p class="modal-sub" id="rankingSubtitle">매주 월요일 주간 랭킹이 새롭게 시작돼요!</p>
+            </div>
+            <div class="modal-header-right">
+              <span class="wallet-chip" id="rankingSyncBadge">📱 로컬 랭킹</span>
+              <button class="secondary-btn btn-sm" id="closeRankingBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="ep-tabs" id="rankingTabs"></div>
+          <div class="ranking-list" id="rankingList"></div>
+        </div>
+      </section>
+
+      <!-- ⚙️ 설정 오버레이 -->
+      <section class="overlay modal-overlay" id="settingsOverlay" hidden>
+        <div class="card modal-card settings-card">
+          <div class="card-trim" aria-hidden="true"></div>
+          <div class="modal-header-row">
+            <div>
+              <h2>⚙️ 설정</h2>
+              <p class="modal-sub">사운드, 계정 전환, 기록 백업을 관리할 수 있어요.</p>
+            </div>
+            <div class="modal-header-right">
+              <button class="secondary-btn btn-sm" id="closeSettingsBtn" type="button">✖ 닫기</button>
+            </div>
+          </div>
+
+          <div class="settings-list">
+            <div class="settings-row">
+              <div class="settings-info">
+                <strong>👤 현재 로그인 계정</strong>
+                <span id="settingsAccountName">-</span>
+              </div>
+              <button class="secondary-btn btn-sm" id="settingsSwitchAccountBtn" type="button">계정 전환 / 로그아웃</button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <strong>🎵 배경음악 (BGM)</strong>
+                <span>찬양 배경음악 켜기/끄기</span>
+              </div>
+              <button class="toggle-pill on" id="settingsBgmBtn" type="button">ON</button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <strong>🔊 효과음 (SFX)</strong>
+                <span>점프, 음표, 아이템 효과음 켜기/끄기</span>
+              </div>
+              <button class="toggle-pill on" id="settingsSfxBtn" type="button">ON</button>
+            </div>
+
+            <div class="settings-row">
+              <div class="settings-info">
+                <strong>💾 세이브 백업 / 복원</strong>
+                <span>기기를 옮길 때 JSON 파일로 기록을 백업하세요</span>
+              </div>
+              <div class="settings-btn-group">
+                <button class="secondary-btn btn-sm" id="settingsExportBtn" type="button">내보내기</button>
+                <button class="secondary-btn btn-sm" id="settingsImportBtn" type="button">불러오기</button>
+                <input type="file" id="settingsImportFile" accept=".json,application/json" hidden />
+              </div>
+            </div>
+
+            <div class="settings-row settings-row-subtle">
+              <div class="settings-info">
+                <strong>🛠️ 제작자 도구</strong>
+                <span>찬양 리듬 채보 에디터 (단축키 E)</span>
+              </div>
+              <button class="secondary-btn btn-sm" id="openEditorSettingsBtn" type="button">채보 에디터 열기</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- 관리자 모드 (찬양 리듬 채보 에디터) -->
       <section class="overlay editor-overlay" id="editorOverlay" hidden>
         <div class="editor-panel">
@@ -410,6 +579,7 @@
 
   <script src="src/audio.js"></script>
   <script src="src/progression.js"></script>
+  <script src="src/account.js"></script>
   <script src="src/rhythmChart.js"></script>
   <script src="src/patterns.js"></script>
   <script src="src/renderer.js"></script>

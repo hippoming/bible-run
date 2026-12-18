@@ -447,9 +447,14 @@
   }
 
   class ProgressStore {
-    constructor(storage) {
+    constructor(storage, onSave) {
       this.storage = storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+      this.onSave = typeof onSave === 'function' ? onSave : null;
       this.data = this.load();
+    }
+
+    setOnSave(fn) {
+      this.onSave = typeof fn === 'function' ? fn : null;
     }
 
     createDefaultData() {
@@ -460,6 +465,7 @@
         collectedVerseIds: [],
         claimedMissionIds: [],
         seenCutsceneIds: [],
+        seenTutorial: false,
         unlockedMannaIds: ['david'],
         mannaLevels: { david: 1 },
         unlockedSkinIds: SKINS.filter((s) => s.defaultUnlocked).map((s) => s.id),
@@ -472,45 +478,71 @@
       };
     }
 
+    normalizeData(parsed) {
+      const def = this.createDefaultData();
+      if (!parsed || typeof parsed !== 'object') return def;
+      const merged = Object.assign({}, def, parsed);
+      merged.talents = Math.max(0, Math.floor(Number(merged.talents) || 0));
+      merged.totalNotesCollected = Math.max(0, Math.floor(Number(merged.totalNotesCollected) || 0));
+      merged.stages = parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {};
+      merged.collectedVerseIds = Array.isArray(parsed.collectedVerseIds) ? Array.from(new Set(parsed.collectedVerseIds)) : [];
+      merged.claimedMissionIds = Array.isArray(parsed.claimedMissionIds) ? Array.from(new Set(parsed.claimedMissionIds)) : [];
+      merged.seenCutsceneIds = Array.isArray(parsed.seenCutsceneIds) ? Array.from(new Set(parsed.seenCutsceneIds)) : [];
+      merged.seenTutorial = Boolean(parsed.seenTutorial);
+      merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds)
+        ? Array.from(new Set(['david', ...parsed.unlockedMannaIds]))
+        : def.unlockedMannaIds;
+      merged.mannaLevels = Object.assign({}, def.mannaLevels, parsed.mannaLevels || {});
+      merged.unlockedSkinIds = Array.isArray(parsed.unlockedSkinIds)
+        ? Array.from(new Set(['david_shepherd', ...parsed.unlockedSkinIds]))
+        : def.unlockedSkinIds;
+      merged.unlockedPetIds = Array.isArray(parsed.unlockedPetIds)
+        ? Array.from(new Set(['pet_lamb', ...parsed.unlockedPetIds]))
+        : def.unlockedPetIds;
+      merged.petLevels = Object.assign({}, def.petLevels, parsed.petLevels || {});
+      if (!merged.unlockedSkinIds.includes(merged.equippedSkinId)) merged.equippedSkinId = 'david_shepherd';
+      if (!merged.unlockedPetIds.includes(merged.equippedPetId)) merged.equippedPetId = 'pet_lamb';
+      return merged;
+    }
+
     load() {
       const def = this.createDefaultData();
       if (!this.storage) return def;
       try {
         const raw = this.storage.getItem(STORAGE_KEY) || this.storage.getItem('bible_run_progress_v1');
         if (!raw) return def;
-        const parsed = JSON.parse(raw);
-        const merged = Object.assign({}, def, parsed);
-        merged.talents = Math.max(0, Math.floor(Number(merged.talents) || 0));
-        merged.totalNotesCollected = Math.max(0, Math.floor(Number(merged.totalNotesCollected) || 0));
-        merged.stages = parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {};
-        merged.collectedVerseIds = Array.isArray(parsed.collectedVerseIds) ? Array.from(new Set(parsed.collectedVerseIds)) : [];
-        merged.claimedMissionIds = Array.isArray(parsed.claimedMissionIds) ? Array.from(new Set(parsed.claimedMissionIds)) : [];
-        merged.seenCutsceneIds = Array.isArray(parsed.seenCutsceneIds) ? Array.from(new Set(parsed.seenCutsceneIds)) : [];
-        merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds)
-          ? Array.from(new Set(['david', ...parsed.unlockedMannaIds]))
-          : def.unlockedMannaIds;
-        merged.mannaLevels = Object.assign({}, def.mannaLevels, parsed.mannaLevels || {});
-        merged.unlockedSkinIds = Array.isArray(parsed.unlockedSkinIds)
-          ? Array.from(new Set(['david_shepherd', ...parsed.unlockedSkinIds]))
-          : def.unlockedSkinIds;
-        merged.unlockedPetIds = Array.isArray(parsed.unlockedPetIds)
-          ? Array.from(new Set(['pet_lamb', ...parsed.unlockedPetIds]))
-          : def.unlockedPetIds;
-        merged.petLevels = Object.assign({}, def.petLevels, parsed.petLevels || {});
-        if (!merged.unlockedSkinIds.includes(merged.equippedSkinId)) merged.equippedSkinId = 'david_shepherd';
-        if (!merged.unlockedPetIds.includes(merged.equippedPetId)) merged.equippedPetId = 'pet_lamb';
-        return merged;
+        return this.normalizeData(JSON.parse(raw));
       } catch (_) {
         return def;
       }
     }
 
-    save() {
-      if (!this.storage) return;
-      try {
-        this.storage.setItem(STORAGE_KEY, JSON.stringify(this.data));
-      } catch (_) {
-        // ignore
+    replaceData(rawObj, skipNotify) {
+      this.data = this.normalizeData(rawObj);
+      this.save(skipNotify);
+      return this.data;
+    }
+
+    resetData() {
+      this.data = this.createDefaultData();
+      this.save();
+      return this.data;
+    }
+
+    save(skipNotify) {
+      if (this.storage) {
+        try {
+          this.storage.setItem(STORAGE_KEY, JSON.stringify(this.data));
+        } catch (_) {
+          // ignore
+        }
+      }
+      if (!skipNotify && this.onSave) {
+        try {
+          this.onSave(this.data);
+        } catch (_) {
+          // ignore
+        }
       }
     }
 
