@@ -131,6 +131,8 @@
       this.drawRings(ctx, state);
       this.drawAfterimages(ctx, state);
       this.drawPlayer(ctx, state);
+      this.drawProjectiles(ctx, state);
+      this.drawShockwaves(ctx, state);
       this.drawParticles(ctx, state);
       this.drawSpeedLines(ctx, state);
       this.drawForegroundDust(ctx, state);
@@ -1187,6 +1189,58 @@
     }
 
     /* ==================== 이펙트 ==================== */
+    drawProjectiles(ctx, state) {
+      if (!state.projectiles || state.projectiles.length === 0) return;
+      state.projectiles.forEach((pr) => {
+        ctx.save();
+        // 황금 혜성 꼬리
+        const trail = ctx.createLinearGradient(pr.x - 95, pr.y, pr.x, pr.y);
+        trail.addColorStop(0, 'rgba(255, 224, 102, 0)');
+        trail.addColorStop(1, 'rgba(255, 212, 59, 0.85)');
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = pr.radius * 1.15;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(pr.x - 95, pr.y);
+        ctx.lineTo(pr.x, pr.y);
+        ctx.stroke();
+
+        // 회전하는 황금빛 물맷돌
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle || 0);
+        const g = ctx.createRadialGradient(-4, -4, 2, 0, 0, pr.radius);
+        g.addColorStop(0, '#fffdf0');
+        g.addColorStop(0.5, '#ffd43b');
+        g.addColorStop(1, '#c47a0b');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, pr.radius, pr.radius * 0.82, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    drawShockwaves(ctx, state) {
+      if (!state.shockwaves || state.shockwaves.length === 0) return;
+      state.shockwaves.forEach((sw) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife) * 0.85;
+        const grad = ctx.createLinearGradient(sw.x - 50, 0, sw.x + 20, 0);
+        grad.addColorStop(0, 'rgba(255, 224, 102, 0)');
+        grad.addColorStop(0.7, 'rgba(255, 212, 59, 0.85)');
+        grad.addColorStop(1, '#fffbe6');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.arc(sw.x - 160, this.groundY - 190, 220, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.restore();
+      });
+    }
+
     drawRings(ctx, state) {
       state.rings.forEach((ring) => {
         const progress = 1 - ring.life / ring.maxLife;

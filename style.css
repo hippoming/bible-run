@@ -1686,3 +1686,43 @@ button {
     display: none !important;
   }
 }
+
+
+/* ==================== Skill Gauge Bar ==================== */
+.hp-bars-stack {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.skill-bar-track {
+  position: relative;
+  height: 15px;
+  margin-left: 10px;
+  background: rgba(58, 29, 16, 0.85);
+  border-radius: 999px;
+  border: 2.5px solid var(--outline);
+  overflow: hidden;
+  box-shadow: 0 2px 0 rgba(58, 29, 16, 0.45);
+}
+
+.skill-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #ff922b 0%, #ffe066 100%);
+  border-radius: 999px;
+  transition: width 0.08s linear;
+}
+
+.skill-bar-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: #fff;
+  text-shadow: 0 1px 0 var(--outline);
+}

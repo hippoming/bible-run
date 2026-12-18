@@ -31,12 +31,18 @@
             <div class="hp-portrait" id="hpHeart">
               <img src="assets/david_portrait.png" alt="소년 다윗" />
             </div>
-            <div class="hp-bar-track">
-              <div class="hp-bar-fill" id="hpBarFill">
-                <div class="hp-bar-stripes"></div>
+            <div class="hp-bars-stack">
+              <div class="hp-bar-track">
+                <div class="hp-bar-fill" id="hpBarFill">
+                  <div class="hp-bar-stripes"></div>
+                </div>
+                <div class="hp-bar-gloss"></div>
+                <span class="hp-bar-text" id="hpBarText">100 / 100</span>
               </div>
-              <div class="hp-bar-gloss"></div>
-              <span class="hp-bar-text" id="hpBarText">100 / 100</span>
+              <div class="skill-bar-track" id="skillBarWrap" title="다윗 만나 고유 스킬 · 믿음의 물맷돌">
+                <div class="skill-bar-fill" id="skillBarFill"></div>
+                <span class="skill-bar-text" id="skillBarText">🪨 0%</span>
+              </div>
             </div>
           </div>
 
@@ -175,7 +181,7 @@
               <span class="btn-label" id="startBtnLabel">1-1 믿음의 경주 시작!</span>
             </button>
             <button class="secondary-btn" id="openStagesBtn" type="button">🗺️ 스테이지</button>
-            <button class="secondary-btn" id="openClosetBtn" type="button">👗 만나 옷장</button>
+            <button class="secondary-btn" id="openClosetBtn" type="button">👗 만나 · 성물</button>
             <button class="secondary-btn" id="openEditorTitleBtn" type="button" title="찬양 채보 편집 (E)">⚙️ 관리자</button>
           </div>
         </div>
@@ -292,8 +298,8 @@
           <div class="card-trim" aria-hidden="true"></div>
           <div class="modal-header-row">
             <div>
-              <h2>👗 만나 옷장 · 달란트 상점</h2>
-              <p class="modal-sub">스테이지를 클리어하거나 달란트로 새로운 만나 스킨을 해금하세요!</p>
+              <h2>👗 만나 · 성물(장비) 편성</h2>
+              <p class="modal-sub">만나 스킨 패시브와 성물 2슬롯(패시브·액티브)을 자유롭게 조합하세요!</p>
             </div>
             <div class="modal-header-right">
               <span class="wallet-chip wallet-gold" id="closetWalletChip">🪙 0 달란트</span>
@@ -301,6 +307,11 @@
             </div>
           </div>
 
+          <div class="ep-tabs">
+            <button class="tab-pill active" id="closetTabSkins" type="button">👗 만나 · 스킨</button>
+            <button class="tab-pill" id="closetTabRelics" type="button">🛡️ 성물 (장비 2슬롯)</button>
+          </div>
+          <div class="chapter-meta-bar" id="relicSlotSummary"></div>
           <div class="ep-tabs" id="mannaTabs"></div>
           <div class="skin-grid" id="skinGrid"></div>
         </div>

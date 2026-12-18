@@ -136,7 +136,14 @@
       title: '믿음의 목동 · 찬양의 왕',
       desc: '목동 지팡이와 물맷돌을 든 용감한 믿음의 주자',
       portrait: 'assets/david_portrait.png',
-      comingSoon: false
+      comingSoon: false,
+      skill: {
+        id: 'david_sling',
+        name: '믿음의 물맷돌',
+        icon: '🪨',
+        chargeMax: 100,
+        desc: '게이지가 100% 차면 황금 물맷돌 3연발로 장애물을 파괴하고 찬양 음표를 터뜨려요!'
+      }
     },
     {
       id: 'moses',
@@ -144,7 +151,8 @@
       title: '홍해를 가른 인도자',
       desc: 'EP.2 모세 에피소드와 함께 등장 예정',
       portrait: 'assets/david_portrait.png',
-      comingSoon: true
+      comingSoon: true,
+      skill: { id: 'moses_sea', name: '홍해의 길', icon: '🌊', chargeMax: 100, desc: '준비 중' }
     },
     {
       id: 'joshua',
@@ -152,7 +160,8 @@
       title: '약속의 땅을 향한 용사',
       desc: 'EP.3 여호수아 에피소드와 함께 등장 예정',
       portrait: 'assets/david_portrait.png',
-      comingSoon: true
+      comingSoon: true,
+      skill: { id: 'joshua_wall', name: '여리고의 함성', icon: '🎺', chargeMax: 100, desc: '준비 중' }
     }
   ];
 
@@ -163,6 +172,8 @@
       name: '목동 다윗',
       tag: '기본 스킨',
       desc: '푸른 초장에서 양을 돌보며 하나님을 찬양하는 소년 다윗',
+      bonusDesc: '찬양 음표 점수 +10%',
+      bonus: { noteScoreMult: 1.1 },
       unlockDesc: '기본 보유',
       costTalents: 0,
       defaultUnlocked: true,
@@ -175,6 +186,8 @@
       name: '찬양하는 다윗',
       tag: '1장 클리어 보상',
       desc: '1장(1-4)을 완주하거나 달란트로 해금하는 은혜의 찬양자 스킨',
+      bonusDesc: '은혜 타임 지속시간 +1.5초',
+      bonus: { graceDurationBonus: 1.5 },
       unlockDesc: '1-4 클리어 또는 120 달란트',
       costTalents: 120,
       unlockStageId: '1-4',
@@ -188,6 +201,8 @@
       name: '용사 다윗',
       tag: '2장 클리어 보상',
       desc: '물맷돌 다섯 개와 믿음으로 골리앗 앞에 선 담대한 용사',
+      bonusDesc: '물맷돌 스킬 충전 속도 +25%',
+      bonus: { skillChargeMult: 1.25 },
       unlockDesc: '2-4 클리어 또는 250 달란트',
       costTalents: 250,
       unlockStageId: '2-4',
@@ -201,12 +216,88 @@
       name: '왕 다윗',
       tag: '3장 클리어 보상',
       desc: '예루살렘에서 온 백성과 함께 찬양하는 이스라엘의 왕',
+      bonusDesc: '달란트 획득 시 35% 확률로 +1 추가',
+      bonus: { talentBonusChance: 0.35 },
       unlockDesc: '3-4 클리어 또는 500 달란트',
       costTalents: 500,
       unlockStageId: '3-4',
       defaultUnlocked: false,
       portrait: 'assets/david_portrait.png',
       tint: '#b197fc'
+    }
+  ];
+
+  const MAX_RELIC_SLOTS = 2;
+
+  const RELICS = [
+    {
+      id: 'shepherd_staff',
+      name: '목자의 지팡이',
+      type: 'passive',
+      icon: '🪵',
+      tag: '패시브 · 체력',
+      desc: '최대 체력 +20 & 체력 감소 속도 8% 완화',
+      costTalents: 0,
+      defaultUnlocked: true,
+      effect: { maxHpBonus: 20, hpDrainMult: 0.92 }
+    },
+    {
+      id: 'david_harp',
+      name: '다윗의 수금',
+      type: 'active',
+      icon: '🎵',
+      tag: '액티브 · 13초',
+      desc: '13초마다 자동 연주! 황금 찬양 음표 파도(7개)를 소환합니다',
+      costTalents: 0,
+      defaultUnlocked: true,
+      cooldown: 13,
+      effect: { activeKind: 'harp_wave' }
+    },
+    {
+      id: 'salvation_helmet',
+      name: '구원의 투구',
+      type: 'passive',
+      icon: '⛑️',
+      tag: '패시브 · 방어',
+      desc: '스테이지당 장애물 충돌 1회를 완벽하게 막아주는 보호막 생성',
+      costTalents: 90,
+      defaultUnlocked: false,
+      effect: { shieldHits: 1 }
+    },
+    {
+      id: 'mustard_seed',
+      name: '겨자씨 믿음',
+      type: 'passive',
+      icon: '🌱',
+      tag: '패시브 · 자석/점수',
+      desc: '상시 소형 자석 효과(반경 180) & 모든 음표·열매 점수 +12%',
+      costTalents: 140,
+      defaultUnlocked: false,
+      effect: { passiveMagnetRadius: 180, noteScoreMult: 1.12 }
+    },
+    {
+      id: 'jericho_trumpet',
+      name: '여리고의 나팔',
+      type: 'active',
+      icon: '🎺',
+      tag: '액티브 · 15초',
+      desc: '15초마다 황금 충격파 발사! 전방 장애물을 파괴하고 보너스 점수 획득',
+      costTalents: 160,
+      defaultUnlocked: false,
+      cooldown: 15,
+      effect: { activeKind: 'trumpet_blast' }
+    },
+    {
+      id: 'manna_jar',
+      name: '만나 항아리',
+      type: 'active',
+      icon: '🏺',
+      tag: '액티브 · 17초',
+      desc: '17초마다 하늘의 은혜가 내려 체력을 +12 회복합니다',
+      costTalents: 130,
+      defaultUnlocked: false,
+      cooldown: 17,
+      effect: { activeKind: 'manna_heal', healAmount: 12 }
     }
   ];
 
@@ -259,13 +350,16 @@
     }
 
     createDefaultData() {
+      const defaultRelics = RELICS.filter((r) => r.defaultUnlocked).map((r) => r.id);
       return {
         talents: 0,
         stages: {},
         unlockedMannaIds: ['david'],
         unlockedSkinIds: SKINS.filter((s) => s.defaultUnlocked).map((s) => s.id),
+        unlockedRelicIds: defaultRelics.slice(),
         equippedMannaId: 'david',
         equippedSkinId: 'david_shepherd',
+        equippedRelicIds: defaultRelics.slice(0, MAX_RELIC_SLOTS),
         selectedStageId: '1-1'
       };
     }
@@ -282,6 +376,12 @@
         merged.stages = parsed.stages && typeof parsed.stages === 'object' ? parsed.stages : {};
         merged.unlockedMannaIds = Array.isArray(parsed.unlockedMannaIds) ? Array.from(new Set(['david', ...parsed.unlockedMannaIds])) : def.unlockedMannaIds;
         merged.unlockedSkinIds = Array.isArray(parsed.unlockedSkinIds) ? Array.from(new Set(['david_shepherd', ...parsed.unlockedSkinIds])) : def.unlockedSkinIds;
+        merged.unlockedRelicIds = Array.isArray(parsed.unlockedRelicIds)
+          ? Array.from(new Set([...def.unlockedRelicIds, ...parsed.unlockedRelicIds]))
+          : def.unlockedRelicIds;
+        merged.equippedRelicIds = Array.isArray(parsed.equippedRelicIds)
+          ? parsed.equippedRelicIds.filter((id) => merged.unlockedRelicIds.includes(id)).slice(0, MAX_RELIC_SLOTS)
+          : def.equippedRelicIds;
         if (!merged.unlockedSkinIds.includes(merged.equippedSkinId)) {
           merged.equippedSkinId = 'david_shepherd';
         }
@@ -373,6 +473,92 @@
       return true;
     }
 
+    isRelicUnlocked(relicId) {
+      return this.data.unlockedRelicIds.includes(relicId);
+    }
+
+    isRelicEquipped(relicId) {
+      return this.data.equippedRelicIds.includes(relicId);
+    }
+
+    getEquippedRelics() {
+      return this.data.equippedRelicIds
+        .map((id) => RELICS.find((r) => r.id === id))
+        .filter(Boolean);
+    }
+
+    buyRelic(relicId) {
+      const relic = RELICS.find((r) => r.id === relicId);
+      if (!relic) return { ok: false, reason: '존재하지 않는 성물입니다.' };
+      if (this.isRelicUnlocked(relicId)) return { ok: true, alreadyUnlocked: true };
+      if (this.data.talents < relic.costTalents) {
+        return { ok: false, reason: `달란트가 ${relic.costTalents - this.data.talents}개 부족해요.` };
+      }
+      this.data.talents -= relic.costTalents;
+      this.data.unlockedRelicIds.push(relicId);
+      if (this.data.equippedRelicIds.length < MAX_RELIC_SLOTS) {
+        this.data.equippedRelicIds.push(relicId);
+      }
+      this.save();
+      return { ok: true, relic };
+    }
+
+    toggleEquipRelic(relicId) {
+      if (!this.isRelicUnlocked(relicId)) return { ok: false, reason: '잠긴 성물입니다.' };
+      const idx = this.data.equippedRelicIds.indexOf(relicId);
+      if (idx >= 0) {
+        this.data.equippedRelicIds.splice(idx, 1);
+        this.save();
+        return { ok: true, equipped: false };
+      }
+      if (this.data.equippedRelicIds.length >= MAX_RELIC_SLOTS) {
+        // 가장 먼저 장착된 슬롯 교체
+        this.data.equippedRelicIds.shift();
+      }
+      this.data.equippedRelicIds.push(relicId);
+      this.save();
+      return { ok: true, equipped: true };
+    }
+
+    getActiveLoadout() {
+      const manna = this.getEquippedManna();
+      const skin = this.getEquippedSkin();
+      const relics = this.getEquippedRelics();
+
+      const mods = {
+        maxHpBonus: 0,
+        hpDrainMult: 1,
+        noteScoreMult: 1,
+        graceDurationBonus: 0,
+        skillChargeMult: 1,
+        talentBonusChance: 0,
+        shieldHits: 0,
+        passiveMagnetRadius: 0
+      };
+
+      if (skin && skin.bonus) {
+        if (skin.bonus.noteScoreMult) mods.noteScoreMult *= skin.bonus.noteScoreMult;
+        if (skin.bonus.graceDurationBonus) mods.graceDurationBonus += skin.bonus.graceDurationBonus;
+        if (skin.bonus.skillChargeMult) mods.skillChargeMult *= skin.bonus.skillChargeMult;
+        if (skin.bonus.talentBonusChance) mods.talentBonusChance += skin.bonus.talentBonusChance;
+      }
+
+      const activeRelics = [];
+      for (const r of relics) {
+        if (r.type === 'passive' && r.effect) {
+          if (r.effect.maxHpBonus) mods.maxHpBonus += r.effect.maxHpBonus;
+          if (r.effect.hpDrainMult) mods.hpDrainMult *= r.effect.hpDrainMult;
+          if (r.effect.noteScoreMult) mods.noteScoreMult *= r.effect.noteScoreMult;
+          if (r.effect.shieldHits) mods.shieldHits += r.effect.shieldHits;
+          if (r.effect.passiveMagnetRadius) mods.passiveMagnetRadius = Math.max(mods.passiveMagnetRadius, r.effect.passiveMagnetRadius);
+        } else if (r.type === 'active') {
+          activeRelics.push(r);
+        }
+      }
+
+      return { manna, skin, relics, activeRelics, mods };
+    }
+
     recordStageAttempt(stageId, earnedTalents) {
       const add = Math.max(0, Math.floor(Number(earnedTalents) || 0));
       this.data.talents += add;
@@ -456,6 +642,8 @@
     EPISODES,
     MANNAS,
     SKINS,
+    RELICS,
+    MAX_RELIC_SLOTS,
     calcStars,
     formatDuration,
     getAllPlayableStages,

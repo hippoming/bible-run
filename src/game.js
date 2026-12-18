@@ -61,6 +61,7 @@
       this.selectedEpisodeId = 'ep1_david';
       this.selectedChapterId = 'ch1_pasture';
       this.selectedMannaId = 'david';
+      this.selectedClosetTab = 'skins';
       this.pendingNextStageId = null;
 
       this.ui = {
@@ -74,6 +75,12 @@
         stageProgressWrap: document.getElementById('stageProgressWrap'),
         stageProgressFill: document.getElementById('stageProgressFill'),
         stageProgressText: document.getElementById('stageProgressText'),
+        skillBarWrap: document.getElementById('skillBarWrap'),
+        skillBarFill: document.getElementById('skillBarFill'),
+        skillBarText: document.getElementById('skillBarText'),
+        closetTabSkins: document.getElementById('closetTabSkins'),
+        closetTabRelics: document.getElementById('closetTabRelics'),
+        relicSlotSummary: document.getElementById('relicSlotSummary'),
         hpHeart: document.getElementById('hpHeart'),
         hpBarFill: document.getElementById('hpBarFill'),
         hpBarText: document.getElementById('hpBarText'),
@@ -208,12 +215,30 @@
         scorePopTimer: 0,
         obstacles: [],
         flyingObstacles: [],
+        projectiles: [],
+        shockwaves: [],
         jellies: [],
         pits: [],
         particles: [],
         rings: [],
         afterimages: [],
         floatingTexts: [],
+        skillCharge: 0,
+        skillMax: 100,
+        slingBurstRemaining: 0,
+        slingBurstTimer: 0,
+        relicShieldHits: 0,
+        activeRelicTimers: [],
+        loadoutMods: {
+          maxHpBonus: 0,
+          hpDrainMult: 1,
+          noteScoreMult: 1,
+          graceDurationBonus: 0,
+          skillChargeMult: 1,
+          talentBonusChance: 0,
+          shieldHits: 0,
+          passiveMagnetRadius: 0
+        },
         player: {
           x: CONFIG.playerX,
           y: CONFIG.groundY,
@@ -249,6 +274,20 @@
       if (this.ui.resultStagesBtn) this.ui.resultStagesBtn.addEventListener('click', () => { this.audio.playClick(); this.showTitle(); this.openStageSelect(); });
       if (this.ui.closeStageSelectBtn) this.ui.closeStageSelectBtn.addEventListener('click', () => { this.audio.playClick(); this.closeStageSelect(); });
       if (this.ui.closeClosetBtn) this.ui.closeClosetBtn.addEventListener('click', () => { this.audio.playClick(); this.closeCloset(); });
+      if (this.ui.closetTabSkins) {
+        this.ui.closetTabSkins.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedClosetTab = 'skins';
+          this.renderCloset();
+        });
+      }
+      if (this.ui.closetTabRelics) {
+        this.ui.closetTabRelics.addEventListener('click', () => {
+          this.audio.playClick();
+          this.selectedClosetTab = 'relics';
+          this.renderCloset();
+        });
+      }
       if (this.ui.nextStageBtn) {
         this.ui.nextStageBtn.addEventListener('click', () => {
           this.audio.playClick();
@@ -396,6 +435,21 @@
       this.input.jumpBufferTime = 0;
 
       this.state = this.createInitialState('playing');
+
+      // 만나 고유 스킬 + 스킨 패시브 + 성물(장비) 로드아웃 적용
+      const loadout = this.progress ? this.progress.getActiveLoadout() : null;
+      if (loadout) {
+        this.state.loadoutMods = loadout.mods;
+        this.state.maxHp = CONFIG.maxHp + (loadout.mods.maxHpBonus || 0);
+        this.state.hp = this.state.maxHp;
+        this.state.relicShieldHits = loadout.mods.shieldHits || 0;
+        this.state.skillMax = (loadout.manna && loadout.manna.skill && loadout.manna.skill.chargeMax) || 100;
+        this.state.activeRelicTimers = loadout.activeRelics.map((r) => ({
+          relic: r,
+          cooldown: r.cooldown || 14,
+          timer: (r.cooldown || 14) * 0.45
+        }));
+      }
       this.state.stageMeta = entry
         ? {
             episode: entry.episode,
@@ -633,6 +687,79 @@
       const P = global.BibleRunProgress;
       this.ui.closetWalletChip.textContent = `🪙 ${this.progress.data.talents.toLocaleString()} 달란트`;
 
+      if (this.ui.closetTabSkins) this.ui.closetTabSkins.classList.toggle('active', this.selectedClosetTab === 'skins');
+      if (this.ui.closetTabRelics) this.ui.closetTabRelics.classList.toggle('active', this.selectedClosetTab === 'relics');
+
+      if (this.selectedClosetTab === 'relics') {
+        this.ui.mannaTabs.innerHTML = '';
+        if (this.ui.relicSlotSummary) {
+          const eq = this.progress.getEquippedRelics();
+          const slotText = eq.length > 0 ? eq.map((r) => `${r.icon} ${r.name}`).join('  +  ') : '장착된 성물 없음';
+          this.ui.relicSlotSummary.hidden = false;
+          this.ui.relicSlotSummary.innerHTML = `<span>🛡️ 장착 슬롯 (${eq.length} / ${P.MAX_RELIC_SLOTS}): <b>${slotText}</b></span><span>패시브 · 액티브 자유 조합!</span>`;
+        }
+
+        this.ui.skinGrid.innerHTML = '';
+        for (const r of P.RELICS) {
+          const unlocked = this.progress.isRelicUnlocked(r.id);
+          const equipped = this.progress.isRelicEquipped(r.id);
+          const canAfford = this.progress.data.talents >= r.costTalents;
+
+          const card = document.createElement('div');
+          card.className = `skin-card${equipped ? ' equipped' : ''}`;
+
+          let btnClass = 'buy';
+          let btnText = `🪙 ${r.costTalents} 달란트로 해금`;
+          let disabled = !canAfford;
+          if (equipped) {
+            btnClass = 'equipped';
+            btnText = '✓ 장착 중 (클릭해 해제)';
+            disabled = false;
+          } else if (unlocked) {
+            btnClass = 'equip';
+            btnText = '장착하기';
+            disabled = false;
+          }
+
+          const badgeColor = r.type === 'active' ? 'background:rgba(245,159,0,0.18);color:#b45309;' : '';
+          card.innerHTML = `
+            <div class="skin-avatar" style="font-size:34px;">${r.icon}</div>
+            <div class="skin-info">
+              <span class="skin-tag" style="${badgeColor}">${r.tag}</span>
+              <strong>${r.name}</strong>
+              <span class="skin-desc">${r.desc}</span>
+              <button class="skin-action-btn ${btnClass}" type="button" ${disabled ? 'disabled' : ''}>${btnText}</button>
+            </div>
+          `;
+
+          const actionBtn = card.querySelector('.skin-action-btn');
+          if (actionBtn && !disabled) {
+            actionBtn.addEventListener('click', () => {
+              this.audio.playClick();
+              if (unlocked) {
+                this.progress.toggleEquipRelic(r.id);
+              } else {
+                const res = this.progress.buyRelic(r.id);
+                if (res.ok) this.audio.playPowerup();
+              }
+              this.renderCloset();
+              this.updateTitleSummary();
+            });
+          }
+          this.ui.skinGrid.appendChild(card);
+        }
+        return;
+      }
+
+      // 스킨 탭
+      if (this.ui.relicSlotSummary) {
+        const manna = this.progress.getEquippedManna();
+        this.ui.relicSlotSummary.hidden = false;
+        this.ui.relicSlotSummary.innerHTML = manna && manna.skill
+          ? `<span>${manna.skill.icon} <b>${manna.name} 고유 스킬 · ${manna.skill.name}</b></span><span>${manna.skill.desc}</span>`
+          : '';
+      }
+
       this.ui.mannaTabs.innerHTML = '';
       for (const m of P.MANNAS) {
         const btn = document.createElement('button');
@@ -686,6 +813,7 @@
             <span class="skin-tag">${sk.tag}</span>
             <strong>${sk.name}</strong>
             <span class="skin-desc">${sk.desc}</span>
+            <span class="skin-desc" style="color:#137a56;font-weight:700;">✨ 효과: ${sk.bonusDesc || '기본'}</span>
             <span class="skin-desc" style="opacity:0.8;">해금: ${sk.unlockDesc}</span>
             <button class="skin-action-btn ${btnClass}" type="button" ${disabled ? 'disabled' : ''}>${btnText}</button>
           </div>
@@ -871,7 +999,7 @@
 
       // 체력 감소 (은혜 타임 중에는 체력이 줄지 않음!)
       if (s.graceTime <= 0) {
-        const drainScale = s.stageMeta ? (s.stageMeta.stage.hpDrainScale || 1) : 1;
+        const drainScale = (s.stageMeta ? (s.stageMeta.stage.hpDrainScale || 1) : 1) * (s.loadoutMods.hpDrainMult || 1);
         s.hp = Math.max(0, s.hp - CONFIG.hpDrainPerSec * drainScale * dt);
         if (s.hp <= 0) {
           this.endGame('믿음의 경주를 마쳤어요!');
@@ -938,7 +1066,8 @@
       // 자석(목자의 빛 / 광속질주) 끌어당기기!
       this.applyMagnetPull(dt);
 
-      // 수집 & 충돌
+      // 수집 & 충돌 & 스킬/성물 업데이트
+      this.updateSkillsAndRelics(dt);
       this.checkJellyPickups();
       if (s.graceTime <= 0) {
         this.checkObstacleCollisions();
@@ -946,6 +1075,157 @@
 
       this.updateEffects(dt);
       this.updateHud();
+    }
+
+    updateSkillsAndRelics(dt) {
+      const s = this.state;
+      const p = s.player;
+      const mods = s.loadoutMods || {};
+
+      // 1. 다윗 만나 고유 스킬(믿음의 물맷돌) 충전 및 자동 발동
+      if (s.graceTime <= 0) {
+        const chargeMult = mods.skillChargeMult || 1;
+        s.skillCharge = Math.min(s.skillMax, s.skillCharge + 5.8 * chargeMult * dt);
+        if (s.skillCharge >= s.skillMax && s.slingBurstRemaining <= 0) {
+          s.skillCharge = 0;
+          s.slingBurstRemaining = 3;
+          s.slingBurstTimer = 0;
+          this.audio.playPowerup();
+          this.spawnRing(p.x + p.width * 0.5, p.y - 72, 18, 92, '#ffd43b', false);
+          this.spawnFloatingText(p.x + p.width * 0.5, p.y - 150, '🪨 믿음의 물맷돌!', '#ffe066', 26);
+        }
+      }
+
+      if (s.slingBurstRemaining > 0) {
+        s.slingBurstTimer -= dt;
+        if (s.slingBurstTimer <= 0) {
+          s.slingBurstRemaining -= 1;
+          s.slingBurstTimer = 0.17;
+          const offsets = [-95, -55, -135];
+          const oy = offsets[s.slingBurstRemaining % offsets.length];
+          s.projectiles.push({
+            x: p.x + p.width * 0.85,
+            y: Math.min(CONFIG.groundY - 40, p.y + oy),
+            vx: 1180,
+            vy: 0,
+            radius: 17,
+            angle: 0,
+            life: 1.25
+          });
+          this.audio.playJump(true);
+          this.spawnBurst(p.x + p.width * 0.85, p.y + oy, 6, '#ffe066', 'star');
+        }
+      }
+
+      // 물맷돌 투사체 이동 및 장애물 파괴
+      for (let i = s.projectiles.length - 1; i >= 0; i--) {
+        const pr = s.projectiles[i];
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.angle += 18 * dt;
+        pr.life -= dt;
+
+        let hitAny = false;
+        for (let oi = s.obstacles.length - 1; oi >= 0; oi--) {
+          const obs = s.obstacles[oi];
+          if (
+            pr.x + pr.radius > obs.x &&
+            pr.x - pr.radius < obs.x + obs.width &&
+            pr.y + pr.radius > obs.y &&
+            pr.y - pr.radius < obs.y + obs.height
+          ) {
+            s.obstacles.splice(oi, 1);
+            this.launchFlyingObstacle(obs, true);
+            s.score += 450;
+            this.triggerScorePop();
+            this.audio.playSmash();
+            const cx = obs.x + obs.width * 0.5;
+            const cy = obs.y + obs.height * 0.5;
+            this.spawnBurst(cx, cy, 14, '#ffe066', 'star');
+            this.spawnFloatingText(cx, obs.y - 14, '🪨 +450 파괴!', '#ffe066', 23);
+            // 파괴 보너스 황금 음표 3개 생성
+            for (let k = -1; k <= 1; k++) {
+              s.jellies.push({
+                x: cx + k * 42,
+                y: Math.max(240, Math.min(CONFIG.groundY - 62, cy - 35)),
+                kind: k === 0 ? 'starFruit' : 'manna',
+                phase: k * 0.6,
+                collected: false,
+                counted: true // 보너스 음표라 달성률 분모 페널티 없음
+              });
+            }
+            hitAny = true;
+            break;
+          }
+        }
+        if (hitAny || pr.life <= 0 || pr.x > CONFIG.width + 80) {
+          s.projectiles.splice(i, 1);
+        }
+      }
+
+      // 충격파(여리고의 나팔) 업데이트
+      for (let i = s.shockwaves.length - 1; i >= 0; i--) {
+        const sw = s.shockwaves[i];
+        sw.x += sw.vx * dt;
+        sw.life -= dt;
+        for (let oi = s.obstacles.length - 1; oi >= 0; oi--) {
+          const obs = s.obstacles[oi];
+          if (obs.x < sw.x + 55 && obs.x + obs.width > sw.x - 55) {
+            s.obstacles.splice(oi, 1);
+            this.launchFlyingObstacle(obs, true);
+            s.score += 400;
+            this.triggerScorePop();
+            this.audio.playSmash();
+            this.spawnBurst(obs.x + obs.width * 0.5, obs.y + obs.height * 0.5, 12, '#ffd43b', 'star');
+          }
+        }
+        if (sw.life <= 0 || sw.x > CONFIG.width + 120) s.shockwaves.splice(i, 1);
+      }
+
+      // 2. 액티브 성물 자동 발동
+      if (s.graceTime <= 0 && s.activeRelicTimers && s.activeRelicTimers.length > 0) {
+        for (const entry of s.activeRelicTimers) {
+          entry.timer -= dt;
+          if (entry.timer <= 0) {
+            entry.timer = entry.cooldown;
+            this.triggerActiveRelic(entry.relic);
+          }
+        }
+      }
+    }
+
+    triggerActiveRelic(relic) {
+      const s = this.state;
+      const p = s.player;
+      const kind = relic && relic.effect && relic.effect.activeKind;
+
+      if (kind === 'harp_wave') {
+        this.audio.playLetter();
+        this.spawnRing(p.x + p.width * 0.5, p.y - 70, 14, 78, '#ffe066', false);
+        this.spawnFloatingText(p.x + p.width * 0.5, p.y - 145, '🎵 다윗의 수금 연주!', '#ffe066', 24);
+        for (let i = 0; i < 7; i++) {
+          s.jellies.push({
+            x: p.x + 210 + i * 54,
+            y: CONFIG.groundY - 95 - Math.sin((i / 6) * Math.PI) * 95,
+            kind: i === 3 ? 'starFruit' : 'manna',
+            phase: i * 0.4,
+            collected: false,
+            counted: true
+          });
+        }
+      } else if (kind === 'trumpet_blast') {
+        this.audio.playPowerup();
+        s.shakeTime = 0.22;
+        s.shakeMagnitude = 8;
+        s.shockwaves.push({ x: p.x + 80, vx: 1350, life: 1.0, maxLife: 1.0 });
+        this.spawnFloatingText(p.x + p.width * 0.5, p.y - 145, '🎺 여리고의 나팔!', '#ffd43b', 25);
+      } else if (kind === 'manna_heal') {
+        const heal = (relic.effect && relic.effect.healAmount) || 12;
+        s.hp = Math.min(s.maxHp, s.hp + heal);
+        this.audio.playPotion();
+        this.spawnBurst(p.x + p.width * 0.5, p.y - 70, 14, '#6ec9ff', 'star');
+        this.spawnFloatingText(p.x + p.width * 0.5, p.y - 145, `🏺 만나 항아리 +${heal} HP`, '#6ec9ff', 24);
+      }
     }
 
     ensureRhythmSpawned(dt) {
@@ -1087,7 +1367,7 @@
     enterGraceTime() {
       const s = this.state;
       const p = s.player;
-      s.graceTime = CONFIG.graceDuration;
+      s.graceTime = CONFIG.graceDuration + ((s.loadoutMods && s.loadoutMods.graceDurationBonus) || 0);
       s.obstacles = [];
       s.pits = [];
       s.jellies = [];
@@ -1279,12 +1559,14 @@
 
     applyMagnetPull(dt) {
       const s = this.state;
-      if (s.magnetTime <= 0 && s.wingsTime <= 0) return;
+      const passiveRadius = (s.loadoutMods && s.loadoutMods.passiveMagnetRadius) || 0;
+      if (s.magnetTime <= 0 && s.wingsTime <= 0 && passiveRadius <= 0) return;
 
       const p = s.player;
       const px = p.x + p.width * 0.5;
       const py = p.y - (p.isSliding ? p.slideHeight : p.standHeight) * 0.55 * p.giantScale;
-      const radius = s.magnetTime > 0 ? 390 : 280;
+      const radius = s.magnetTime > 0 ? 390 : s.wingsTime > 0 ? 280 : passiveRadius;
+      const pullSpeed = s.magnetTime > 0 ? 1150 : s.wingsTime > 0 ? 920 : 620;
 
       for (const j of s.jellies) {
         if (j.collected) continue;
@@ -1292,7 +1574,7 @@
         const dy = py - j.y;
         const dist = Math.hypot(dx, dy);
         if (dist > 1 && dist < radius) {
-          const pull = (s.magnetTime > 0 ? 1150 : 920) * dt;
+          const pull = pullSpeed * dt;
           j.x += (dx / dist) * pull;
           j.y += (dy / dist) * pull;
         }
@@ -1420,12 +1702,17 @@
         showText = true;
       } else if (item.kind === 'talent' || item.kind === 'coin') {
         base = 180;
-        s.coins += 1;
+        const bonusTalent = (s.loadoutMods && s.loadoutMods.talentBonusChance > 0 && Math.random() < s.loadoutMods.talentBonusChance) ? 1 : 0;
+        s.coins += 1 + bonusTalent;
         color = '#ffd43b';
       }
 
-      const gained = Math.round(base * mult);
+      const noteMult = (s.loadoutMods && s.loadoutMods.noteScoreMult) || 1;
+      const gained = Math.round(base * mult * noteMult);
       s.score += gained;
+      if (s.graceTime <= 0) {
+        s.skillCharge = Math.min(s.skillMax, s.skillCharge + 2.2 * ((s.loadoutMods && s.loadoutMods.skillChargeMult) || 1));
+      }
 
       this.audio.playJelly(item.kind);
       this.spawnRing(item.x, item.y, 9, item.kind === 'rainbowFruit' ? 50 : 30, color, false);
@@ -1497,6 +1784,19 @@
     handleObstacleHit(obs) {
       const s = this.state;
       const p = s.player;
+
+      // 구원의 투구(성물 패시브): 충돌 1회 완전 방어!
+      if (s.relicShieldHits > 0) {
+        s.relicShieldHits -= 1;
+        p.invincibleTime = 1.2;
+        s.shakeTime = 0.16;
+        s.shakeMagnitude = 6;
+        this.audio.playSmash();
+        this.spawnRing(p.x + p.width * 0.5, p.y - 68, 20, 95, '#63e6be', false);
+        this.spawnBurst(p.x + p.width * 0.5, p.y - 68, 16, '#63e6be', 'star');
+        this.spawnFloatingText(p.x + p.width * 0.5, p.y - 145, '⛑️ 구원의 투구 방어!', '#63e6be', 25);
+        return;
+      }
 
       s.hp = Math.max(0, s.hp - CONFIG.obstacleDamage);
       s.combo = 0;
@@ -1770,12 +2070,25 @@
         this.ui.comboBadge.hidden = true;
       }
 
-      // 활성 버프 바 렌더
+      if (this.ui.skillBarFill && this.ui.skillBarText) {
+        const skPct = Math.max(0, Math.min(100, (s.skillCharge / Math.max(1, s.skillMax)) * 100));
+        this.ui.skillBarFill.style.width = `${skPct.toFixed(1)}%`;
+        this.ui.skillBarText.textContent = s.slingBurstRemaining > 0 ? '🪨 발동!' : `🪨 ${Math.floor(skPct)}%`;
+      }
+
+      // 활성 버프 + 액티브 성물 쿨타임 바 렌더
       const buffs = [];
+      if (s.relicShieldHits > 0) buffs.push({ label: '⛑️ 보호막', pct: 100, color: '#63e6be' });
       if (s.graceTime > 0) buffs.push({ label: '🌈 은혜', pct: (s.graceTime / CONFIG.graceDuration) * 100, color: '#ff922b' });
       if (s.wingsTime > 0) buffs.push({ label: '🦅 날개', pct: (s.wingsTime / CONFIG.wingsDuration) * 100, color: '#ffd43b' });
       if (s.shieldTime > 0) buffs.push({ label: '🛡️ 방패', pct: (s.shieldTime / CONFIG.shieldDuration) * 100, color: '#5ce0a8' });
       if (s.magnetTime > 0) buffs.push({ label: '✨ 자석', pct: (s.magnetTime / CONFIG.magnetDuration) * 100, color: '#74c0fc' });
+      if (s.activeRelicTimers) {
+        for (const entry of s.activeRelicTimers) {
+          const pct = Math.max(0, Math.min(100, (1 - entry.timer / entry.cooldown) * 100));
+          buffs.push({ label: `${entry.relic.icon} ${entry.relic.name.slice(0, 4)}`, pct, color: '#f59f00' });
+        }
+      }
 
       this.ui.buffList.innerHTML = buffs
         .map(
