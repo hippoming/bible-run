@@ -257,8 +257,28 @@
       this.lastFrameTime = performance.now();
 
       this.bindEvents();
+      this.syncCanvasViewport();
+      global.addEventListener('resize', () => this.syncCanvasViewport());
+      global.addEventListener('orientationchange', () => setTimeout(() => this.syncCanvasViewport(), 120));
       this.loop = this.loop.bind(this);
       requestAnimationFrame(this.loop);
+    }
+
+    // 19.5:9 / 20:9 와이드 스마트폰에서도 양옆 검은 여백·찌그러짐 없이 풀스크린 확장!
+    syncCanvasViewport() {
+      if (!this.canvas || !this.canvas.parentElement) return;
+      const rect = this.canvas.parentElement.getBoundingClientRect();
+      if (!rect || rect.width < 100 || rect.height < 100) return;
+      const aspect = Math.max(1.33, Math.min(2.45, rect.width / rect.height));
+      const newW = Math.round(CONFIG.height * aspect);
+      if (Math.abs(newW - CONFIG.width) < 4) return;
+      CONFIG.width = newW;
+      this.canvas.width = newW;
+      this.canvas.height = CONFIG.height;
+      if (this.renderer) {
+        this.renderer.width = newW;
+        this.renderer.height = CONFIG.height;
+      }
     }
 
     loadBestScore() {

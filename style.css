@@ -2618,16 +2618,32 @@ button {
   border-radius: 22px;
 }
 
-@media (max-width: 920px), (max-height: 520px) {
+@media (max-width: 960px), (max-height: 540px) {
   .app-shell {
     padding: 0;
   }
   .game-stage {
-    width: min(100vw, calc(100dvh * 16 / 9));
-    height: auto;
-    aspect-ratio: 16 / 9;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    aspect-ratio: auto;
     border-radius: 0;
     border-width: 0;
+    box-shadow: none;
+  }
+  .hud {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .touch-controls {
+    padding-left: max(22px, env(safe-area-inset-left));
+    padding-right: max(22px, env(safe-area-inset-right));
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .cr-lobby-overlay,
+  .cr-splash {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
   }
 }
 
