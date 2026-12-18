@@ -777,7 +777,7 @@
 
     drawSingleObstacle(ctx, obs, time) {
       ctx.save();
-      if (obs.kind === 'bramble') {
+      if (obs.kind === 'bramble' || obs.kind === 'thorn') {
         this.drawBramble(ctx, obs);
       } else if (obs.kind === 'rock') {
         this.drawSandstoneRock(ctx, obs);
@@ -790,17 +790,17 @@
     drawBramble(ctx, obs) {
       const { x, y, width, height } = obs;
 
-      // 바닥 그림자
-      ctx.fillStyle = 'rgba(71, 37, 21, 0.25)';
+      // 붉은 위험 바닥 그림자 (젤리와 0.1초 만에 구분!)
+      ctx.fillStyle = 'rgba(215, 28, 38, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(x + width * 0.5, y + height + 2, width * 0.62, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + width * 0.5, y + height + 2, width * 0.72, 11, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (this.isReady('obs_thorn')) {
-        const img = this.images.obs_thorn;
-        const drawW = Math.max(width * 1.48, 118);
+        const img = this.getOutlinedSprite('obs_thorn', '#240808', 5) || this.images.obs_thorn;
+        const drawW = Math.max(width * 1.52, 126);
         const drawH = drawW * (img.naturalHeight / img.naturalWidth);
-        ctx.drawImage(img, x + (width - drawW) * 0.5, y + height - drawH + 6, drawW, drawH);
+        ctx.drawImage(img, x + (width - drawW) * 0.5, y + height - drawH + 8, drawW, drawH);
         return;
       }
 
@@ -847,19 +847,20 @@
     drawSandstoneRock(ctx, obs) {
       const { x, y, width, height } = obs;
 
-      ctx.fillStyle = 'rgba(71, 37, 21, 0.25)';
+      // 붉은 위험 바닥 그림자
+      ctx.fillStyle = 'rgba(215, 28, 38, 0.34)';
       ctx.beginPath();
-      ctx.ellipse(x + width * 0.5, y + height + 2, width * 0.62, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + width * 0.5, y + height + 2, width * 0.72, 11, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const key = (obs.variant === 'pillar' || (Math.floor(Math.abs(obs.height)) % 2 === 1)) && this.isReady('obs_pillar')
         ? 'obs_pillar'
         : 'obs_rock';
       if (this.isReady(key)) {
-        const img = this.images[key];
-        const drawH = height * 1.15;
+        const img = this.getOutlinedSprite(key, '#240808', 5) || this.images[key];
+        const drawH = height * 1.18;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
-        ctx.drawImage(img, x + (width - drawW) * 0.5, y + height - drawH + 6, drawW, drawH);
+        ctx.drawImage(img, x + (width - drawW) * 0.5, y + height - drawH + 8, drawW, drawH);
         return;
       }
 
@@ -916,7 +917,7 @@
       const cy = y + bob;
 
       if (this.isReady('obs_cloud')) {
-        const img = this.images.obs_cloud;
+        const img = this.getOutlinedSprite('obs_cloud', '#240808', 5) || this.images.obs_cloud;
         const drawW = Math.max(width * 1.24, 186);
         const drawH = drawW * (img.naturalHeight / img.naturalWidth);
         // 먹구름 하단이 슬라이드 통과 경계(y + height)에 딱 맞도록 배치
