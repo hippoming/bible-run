@@ -6,13 +6,13 @@
     height: 720,
     groundY: 585,
     playerX: 215,
-    playerWidth: 76,
-    standHeight: 132,
-    slideHeight: 68,
-    gravity: 3450,
+    playerWidth: 88,
+    standHeight: 150,
+    slideHeight: 78,
+    gravity: 3500,
     fallGravityMultiplier: 1.36,
-    jumpVelocity: -1130,
-    doubleJumpVelocity: -1020,
+    jumpVelocity: -1190,
+    doubleJumpVelocity: -1120,
     baseSpeed: 505,
     maxSpeed: 760,
     maxHp: 100,
@@ -282,6 +282,10 @@
       if (this.renderer) {
         this.renderer.width = newW;
         this.renderer.height = CONFIG.height;
+      }
+      // 세로 모드로 돌아가면 플레이 중일 때 자동으로 일시정지
+      if (window.innerHeight > window.innerWidth && this.state && this.state.mode === 'playing') {
+        this.togglePause(true);
       }
     }
 
@@ -1904,7 +1908,8 @@
 
       // 지나간 미수집 음표·열매·달란트 카운트 (달성률 분모 공정 계산)
       const isStageCollectible = (kind) =>
-        kind === 'manna' || kind === 'starFruit' || kind === 'rainbowFruit' || kind === 'talent' || kind === 'coin';
+        kind === 'manna' || kind === 'starFruit' || kind === 'rainbowFruit' ||
+        kind === 'giantStar' || kind === 'giantTalent' || kind === 'talent' || kind === 'coin';
       for (const j of s.jellies) {
         if (!j.collected && !j.counted && j.x < p.x - 42 && isStageCollectible(j.kind)) {
           j.counted = true;
@@ -2037,7 +2042,7 @@
         this.spawnRhythmEvent(ev, spawnX);
       }
 
-      // 2. 쿠키런 스타일 기본 음표 젤리 라인 (0.5박마다 촘촘히 깔아 가만히 달려도 먹는 손맛 유지)
+      // 2. 쿠키런 스타일 풍성한 젤리 라인 (2줄 웨이브 + 다이아몬드 뭉치 + 왕열매/왕달란트!)
       while (r.nextBeatJelly <= horizon) {
         const jt = r.nextBeatJelly;
         r.nextBeatJelly += halfBeat;
@@ -2046,19 +2051,41 @@
 
         // 장애물 바로 근처에는 자동 점프/슬라이드 아치가 있으므로 바닥 중복만 피함
         const nearObs = s.obstacles.some((o) => {
-          const halfClear = o.kind === 'rock' ? 200 : o.kind === 'thorn' ? 145 : 125;
+          const halfClear = o.kind === 'rock' ? 235 : o.kind === 'thorn' ? 165 : 145;
           return Math.abs((o.x + o.width * 0.5) - jx) < halfClear;
         });
         if (!nearObs) {
           const beatIdx = Math.round((jt - chart.offset) / halfBeat);
-          const isCoin = beatIdx % 8 === 7;
-          s.jellies.push({
-            x: jx,
-            y: CONFIG.groundY - 58,
-            kind: isCoin ? 'coin' : 'manna',
-            phase: beatIdx * 0.4,
-            collected: false
-          });
+          const barPos = ((beatIdx % 16) + 16) % 16;
+
+          if (barPos === 12) {
+            // 쿠키런식 다이아몬드 젤리 뭉치 (중앙 왕달란트 + 상하좌우 음표/열매!)
+            const cy = CONFIG.groundY - 138;
+            s.jellies.push({ x: jx, y: cy, kind: 'giantTalent', phase: beatIdx * 0.3, collected: false });
+            s.jellies.push({ x: jx, y: cy - 72, kind: 'starFruit', phase: beatIdx * 0.3 + 0.4, collected: false });
+            s.jellies.push({ x: jx, y: cy + 72, kind: 'manna', phase: beatIdx * 0.3 + 0.8, collected: false });
+            s.jellies.push({ x: jx - 62, y: cy, kind: 'manna', phase: beatIdx * 0.3 + 1.2, collected: false });
+            s.jellies.push({ x: jx + 62, y: cy, kind: 'manna', phase: beatIdx * 0.3 + 1.6, collected: false });
+          } else {
+            const isCoin = beatIdx % 8 === 7;
+            s.jellies.push({
+              x: jx,
+              y: CONFIG.groundY - 68,
+              kind: isCoin ? 'coin' : 'manna',
+              phase: beatIdx * 0.4,
+              collected: false
+            });
+            // 짝수 구간에는 위쪽 2단 라인도 채워서 화면이 꽉 차 보이게!
+            if (barPos >= 2 && barPos <= 6 && barPos % 2 === 0) {
+              s.jellies.push({
+                x: jx,
+                y: CONFIG.groundY - 152,
+                kind: barPos === 4 ? 'giantStar' : 'starFruit',
+                phase: beatIdx * 0.4 + 0.6,
+                collected: false
+              });
+            }
+          }
         }
       }
     }
@@ -2077,8 +2104,8 @@
       const bodyCenterOffset = CONFIG.standHeight * 0.52;
 
       if (ev.type === 'thorn') {
-        s.obstacles.push({ x: x - 34, y: gY - 76, width: 68, height: 76, kind: 'thorn', hit: false });
-        // 실제 1단 점프 물리 궤적(비대칭 중력)에 1:1 동기화된 7개 음표 아치
+        s.obstacles.push({ x: x - 39, y: gY - 88, width: 78, height: 88, kind: 'thorn', hit: false });
+        // 실제 1단 점프 물리 궤적에 1:1 동기화된 7개 음표 아치 (정점: 왕 황금열매!)
         const count = 7;
         for (let idx = 0; idx < count; idx++) {
           const frac = 0.08 + (idx / (count - 1)) * 0.84;
@@ -2091,18 +2118,18 @@
             jumpH = Math.max(0, peak1 - 0.5 * gDown * td * td);
           }
           const jx = x + (t - tUp) * runSpeed;
-          const jy = gY - bodyCenterOffset - jumpH;
+          const jy = Math.max(125, gY - bodyCenterOffset - jumpH);
           s.jellies.push({
             x: jx,
             y: jy,
-            kind: idx === 3 ? 'starFruit' : 'manna',
+            kind: idx === 3 ? 'giantStar' : (idx === 2 || idx === 4 ? 'starFruit' : 'manna'),
             phase: idx * 0.45,
             collected: false
           });
         }
       } else if (ev.type === 'rock') {
-        s.obstacles.push({ x: x - 40, y: gY - 142, width: 80, height: 142, kind: 'rock', hit: false });
-        // 실제 2단 점프 궤적에 맞춘 높은 7개 음표 아치
+        s.obstacles.push({ x: x - 47, y: gY - 168, width: 94, height: 168, kind: 'rock', hit: false });
+        // 실제 2단 점프 궤적(체력바 근처 높이!)에 왕황금열매-왕달란트-왕황금열매 3연타 콤보!
         const v2 = Math.abs(CONFIG.doubleJumpVelocity);
         const tJump2 = tUp * 0.78;
         const hAtJump2 = v1 * tJump2 - 0.5 * gUp * tJump2 * tJump2;
@@ -2126,23 +2153,24 @@
             jumpH = Math.max(0, peak2 - 0.5 * gDown * td * td);
           }
           const jx = x + (t - tPeak2) * runSpeed * 0.92;
-          const jy = gY - bodyCenterOffset - jumpH;
+          const jy = Math.max(125, gY - bodyCenterOffset - jumpH);
+          const kind = idx === 3 ? 'giantTalent' : (idx === 2 || idx === 4 ? 'giantStar' : 'manna');
           s.jellies.push({
             x: jx,
             y: jy,
-            kind: idx === 3 ? 'rainbowFruit' : 'manna',
+            kind,
             phase: idx * 0.45,
             collected: false
           });
         }
       } else if (ev.type === 'cloud') {
-        s.obstacles.push({ x: x - 75, y: 0, width: 150, height: gY - 82, kind: 'cloud', hit: false });
-        // 슬라이드 유도 하단 음표 줄
-        for (let i = -1; i <= 1; i++) {
+        s.obstacles.push({ x: x - 82, y: 0, width: 164, height: gY - 94, kind: 'cloud', hit: false });
+        // 슬라이드 유도 하단 풍성한 달란트+음표 줄 + 끝에 왕달란트!
+        for (let i = -2; i <= 2; i++) {
           s.jellies.push({
-            x: x + i * 46,
-            y: gY - 38,
-            kind: i === 0 ? 'coin' : 'manna',
+            x: x + i * 48,
+            y: gY - 44,
+            kind: i === 2 ? 'giantTalent' : (i % 2 === 0 ? 'coin' : 'manna'),
             phase: i * 0.4,
             collected: false
           });
@@ -2294,6 +2322,11 @@
         p.vy += CONFIG.gravity * gravityMul * fastFall * dt;
         const prevY = p.y;
         p.y += p.vy * dt;
+        // 2단 점프 최고점: 체력바에 닿을 만큼 시원하게 올라가되 화면 밖으로 잘리지 않게 상한 유지
+        if (p.y < 198) {
+          p.y = 198;
+          if (p.vy < 0) p.vy = 0;
+        }
 
         if (p.spinning) {
           p.spinAngle += Math.PI * 5.2 * dt;
@@ -2423,13 +2456,15 @@
       const h = (p.isSliding ? p.slideHeight : p.standHeight) * p.giantScale;
       const px = p.x + p.width * 0.5;
       const py = p.y - h * 0.52;
-      const pickupR = (p.isSliding ? 72 : 84) * p.giantScale;
+      const pickupR = (p.isSliding ? 78 : 92) * p.giantScale;
 
       for (const j of s.jellies) {
         if (j.collected) continue;
         const dx = j.x - px;
         const dy = j.y - py;
-        if (dx * dx + dy * dy <= pickupR * pickupR) {
+        const bonusR = (j.kind === 'giantStar' || j.kind === 'giantTalent') ? 26 : 0;
+        const r = pickupR + bonusR;
+        if (dx * dx + dy * dy <= r * r) {
           j.collected = true;
           this.collectItem(j);
         }
@@ -2523,6 +2558,15 @@
         base = 750;
         color = '#ff85b3';
         showText = true;
+      } else if (item.kind === 'giantStar') {
+        base = 1500;
+        color = '#ffe066';
+        showText = true;
+      } else if (item.kind === 'giantTalent') {
+        base = 1000;
+        s.coins += 5;
+        color = '#ffd43b';
+        showText = true;
       } else if (item.kind === 'talent' || item.kind === 'coin') {
         base = 180;
         const extraChance = (s.petStats && s.petStats.extraTalentChance) || 0;
@@ -2534,13 +2578,15 @@
       const gained = Math.round(base * mult * petComboMult * (s.mannaScoreMult || 1));
       s.score += gained;
 
-      this.audio.playJelly(item.kind);
-      this.spawnRing(item.x, item.y, 9, item.kind === 'rainbowFruit' ? 50 : 30, color, false);
-      this.spawnBurst(item.x, item.y, item.kind === 'rainbowFruit' ? 12 : 6, color, item.kind === 'manna' ? 'circle' : 'star');
+      const isGiantItem = item.kind === 'giantStar' || item.kind === 'giantTalent';
+      this.audio.playJelly(isGiantItem ? 'rainbowFruit' : item.kind);
+      this.spawnRing(item.x, item.y, isGiantItem ? 16 : 9, isGiantItem ? 78 : (item.kind === 'rainbowFruit' ? 50 : 30), color, false);
+      this.spawnBurst(item.x, item.y, isGiantItem ? 16 : (item.kind === 'rainbowFruit' ? 12 : 6), color, item.kind === 'manna' ? 'circle' : 'star');
 
       if (showText) {
         this.triggerScorePop();
-        this.spawnFloatingText(item.x, item.y - 16, `+${gained}`, color, item.kind === 'rainbowFruit' ? 24 : 20);
+        const label = item.kind === 'giantTalent' ? `+5 달란트! +${gained}` : `+${gained}`;
+        this.spawnFloatingText(item.x, item.y - 20, label, color, isGiantItem ? 28 : (item.kind === 'rainbowFruit' ? 24 : 20));
       }
     }
 

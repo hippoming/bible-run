@@ -855,7 +855,7 @@
 
       state.jellies.forEach((j) => {
         if (j.collected) return;
-        if (j.x < -70 || j.x > this.width + 70) return;
+        if (j.x < -120 || j.x > this.width + 120) return;
 
         const bob = Math.sin(t * 5.4 + j.phase) * 4.5;
         ctx.save();
@@ -864,9 +864,13 @@
         if (j.kind === 'manna') {
           this.drawManna(ctx, t);
         } else if (j.kind === 'starFruit') {
-          this.drawStarFruit(ctx, '#ffe066', '#f59f00', 1.05, t + j.phase, false);
+          this.drawStarFruit(ctx, '#ffe066', '#f59f00', 1.12, t + j.phase, false);
         } else if (j.kind === 'rainbowFruit') {
-          this.drawStarFruit(ctx, '#ff85b3', '#e83e8c', 1.22, t + j.phase, true);
+          this.drawStarFruit(ctx, '#ff85b3', '#e83e8c', 1.28, t + j.phase, true);
+        } else if (j.kind === 'giantStar') {
+          this.drawGiantStarFruit(ctx, t + j.phase);
+        } else if (j.kind === 'giantTalent') {
+          this.drawGiantTalentCoin(ctx, t + j.phase);
         } else if (j.kind === 'talent' || j.kind === 'coin') {
           this.drawTalentCoin(ctx, t + j.phase);
         } else if (j.kind === 'water') {
@@ -886,38 +890,38 @@
         const img = this.images.item_praise_note;
         const time = Number(t) || 0;
         const beatPhase = ((time - 0.07) * (110 / 60)) % 1;
-        const beatPulse = 1 + Math.pow(Math.max(0, 1 - Math.abs(beatPhase)), 4) * 0.09;
-        const drawH = 50 * beatPulse;
+        const beatPulse = 1 + Math.pow(Math.max(0, 1 - Math.abs(beatPhase)), 4) * 0.1;
+        const drawH = 60 * beatPulse;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         return;
       }
 
       // 하늘의 만나 (폭신하고 빛나는 크림 꿀과자)
-      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 24);
-      glow.addColorStop(0, 'rgba(255, 250, 210, 0.8)');
+      const glow = ctx.createRadialGradient(0, 0, 5, 0, 0, 30);
+      glow.addColorStop(0, 'rgba(255, 250, 210, 0.85)');
       glow.addColorStop(1, 'rgba(255, 250, 210, 0)');
       ctx.fillStyle = glow;
       ctx.beginPath();
-      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.arc(0, 0, 30, 0, Math.PI * 2);
       ctx.fill();
 
-      const g = ctx.createRadialGradient(-4, -5, 2, 0, 0, 17);
+      const g = ctx.createRadialGradient(-5, -6, 2, 0, 0, 22);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(0.55, '#fff3c4');
       g.addColorStop(1, '#f5c469');
 
       ctx.fillStyle = g;
       ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 3.4;
+      ctx.lineWidth = 3.6;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 16, 13.5, -0.1, 0, Math.PI * 2);
+      ctx.ellipse(0, 0, 20, 17, -0.1, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = 'rgba(255,255,255,0.9)';
       ctx.beginPath();
-      ctx.ellipse(-5, -4.5, 5.5, 2.8, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(-6, -5.5, 6.5, 3.2, -0.35, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -926,7 +930,7 @@
 
       if (this.isReady('item_fruit_light')) {
         const img = this.images.item_fruit_light;
-        const drawH = isRainbow ? 62 : 54;
+        const drawH = isRainbow ? 74 : 64;
         const drawW = drawH * (img.naturalWidth / img.naturalHeight);
         ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
         return;
@@ -964,13 +968,100 @@
       ctx.fill();
     }
 
+    drawGiantStarFruit(ctx, t) {
+      const pulse = 1 + Math.sin(t * 6.5) * 0.06;
+      ctx.scale(pulse, pulse);
+
+      // 쿠키런 왕곰젤리급 찬란한 황금 후광
+      const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 68);
+      aura.addColorStop(0, 'rgba(255, 232, 110, 0.92)');
+      aura.addColorStop(0.55, 'rgba(255, 190, 50, 0.35)');
+      aura.addColorStop(1, 'rgba(255, 224, 102, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (this.isReady('item_fruit_light')) {
+        const img = this.images.item_fruit_light;
+        const drawH = 112;
+        const drawW = drawH * (img.naturalWidth / img.naturalHeight);
+        ctx.drawImage(img, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+      } else {
+        const grad = ctx.createRadialGradient(-12, -14, 4, 0, 0, 50);
+        grad.addColorStop(0, '#fffef2');
+        grad.addColorStop(0.4, '#ffe066');
+        grad.addColorStop(1, '#f08c00');
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 4.6;
+        ctx.lineJoin = 'round';
+        drawStar(ctx, 0, 0, 48, 25, 5);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 반짝이 2개
+      ctx.fillStyle = '#ffffff';
+      drawSparkle(ctx, 36, -30, 10 * (0.75 + 0.25 * Math.sin(t * 8)));
+      ctx.fill();
+      drawSparkle(ctx, -34, 24, 7 * (0.75 + 0.25 * Math.cos(t * 7)));
+      ctx.fill();
+    }
+
+    drawGiantTalentCoin(ctx, phase) {
+      const pulse = 1 + Math.sin(phase * 5.5) * 0.05;
+      ctx.scale(pulse, pulse);
+
+      // 쿠키런 왕금화급 찬란한 금빛 후광
+      const aura = ctx.createRadialGradient(0, 0, 12, 0, 0, 64);
+      aura.addColorStop(0, 'rgba(255, 220, 90, 0.88)');
+      aura.addColorStop(0.55, 'rgba(245, 159, 0, 0.3)');
+      aura.addColorStop(1, 'rgba(255, 212, 59, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(0, 0, 64, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (this.isReady('item_talent')) {
+        const img = this.images.item_talent;
+        const size = 106;
+        ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
+      } else {
+        ctx.fillStyle = '#c97a08';
+        ctx.beginPath();
+        ctx.arc(4, 0, 44, 0, Math.PI * 2);
+        ctx.fill();
+
+        const g = ctx.createRadialGradient(-12, -12, 4, 0, 0, 44);
+        g.addColorStop(0, '#fff9c4');
+        g.addColorStop(0.5, '#ffd43b');
+        g.addColorStop(1, '#e67700');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 4.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, 44, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fffbe0';
+        ctx.fillRect(-5, -20, 10, 40);
+        ctx.fillRect(-18, -5, 36, 10);
+      }
+
+      ctx.fillStyle = '#ffffff';
+      drawSparkle(ctx, -30, -30, 9 * (0.75 + 0.25 * Math.sin(phase * 7.5)));
+      ctx.fill();
+    }
+
     drawTalentCoin(ctx, phase) {
       const spin = 0.72 + 0.28 * Math.abs(Math.cos(phase * 3.8));
       ctx.scale(spin, 1);
 
       if (this.isReady('item_talent')) {
         const img = this.images.item_talent;
-        const size = 46;
+        const size = 58;
         ctx.drawImage(img, -size * 0.5, -size * 0.5, size, size);
         return;
       }
@@ -1231,8 +1322,8 @@
 
       ctx.scale(p.scaleX * giantScale, p.scaleY * giantScale);
 
-      // 2단 점프 회전 (슬라이드 시 머리 크기가 작아지지 않게 비율 유지!)
-      const baseDrawH = p.isSliding ? 138 : 168;
+      // 2단 점프 회전 (쿠키런 비율: 캐릭터가 화면 높이의 ~27%를 차지해 존재감 UP!)
+      const baseDrawH = p.isSliding ? 156 : 194;
       if (p.spinAngle !== 0) {
         ctx.translate(0, -baseDrawH * 0.5);
         ctx.rotate(p.spinAngle);
